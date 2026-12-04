@@ -104,6 +104,9 @@ h1, h2, h3 { font-family: Fraunces, serif; font-weight: 500; letter-spacing: -.0
 .chip.accepted { background: var(--teal-wash); color: var(--teal-mid); }
 .chip.waiting, .chip.accepted, .chip.declined { text-transform: none; }
 .refans { margin-top: 8px; display: grid; gap: 6px; }
+.tabs { display: flex; gap: 6px; padding: 12px 16px 0; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--line); background: transparent; color: var(--ink-soft); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.tabs button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .rep { padding: 14px 16px; display: grid; gap: 18px; max-height: calc(100vh - 260px); overflow: auto; }
 .rep h3 { font-size: 13px; font-family: "Hanken Grotesk", sans-serif; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--teal-mid); margin: 0 0 8px; }
 .rep table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -208,7 +211,7 @@ const THEME = (() => {
 // Every request goes to the CareLoop 5 webhook in n8n. The dashboard never holds a database key.
 const API_URL = 'https://nonreversing-hurly-clotilde.ngrok-free.dev/webhook/careloop/team';
 
-const S = { staff: [], me: null, pin: '', staffId: '', ov: null, view: 'approvals', sel: null, detail: null, busy: false, loginError: '' };
+const S = { staff: [], me: null, pin: '', staffId: '', ov: null, view: 'approvals', refTab: 'answer', sel: null, detail: null, busy: false, loginError: '' };
 const $ = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' }) : '';
@@ -286,7 +289,7 @@ const VIEWS = [
   ['approvals', 'Needs approval', o => o.approvals.length, true],
   ['urgent', 'Urgent (P1)', o => o.cases.filter(c => c.priority === 'P1').length, true],
   ['escalated', 'With coordinator', o => o.cases.filter(c => c.status === 'escalated').length, true],
-  ['referrals', 'Referrals', o => o.referrals.filter(r => r.acceptance !== 'accepted').length, true],
+  ['referrals', 'Referrals', o => o.referrals.filter(r => refTabOf(r) === 'answer' && (r.can_answer || isCoord() || r.acceptance === 'declined')).length, true],
   ['questions', 'Questions', o => o.questions.filter(q => q.for_me).length, true],
   ['reports', 'Reports', o => o.kpis.unsure_after_visit || 0, true],
   ['overdue', 'Past deadline', o => o.cases.filter(c => c.overdue).length, true],
@@ -367,18 +370,30 @@ function answerBox(id, extra = '') {
   return `<div class="refans"><input id="why${id}" placeholder="Reason, if declining (e.g. no slots before February, wrong service)" aria-label="Reason for declining">
     <div class="btns"><button class="btn" data-accept="${id}">Accept</button><button class="btn danger" data-decline="${id}">Decline</button>${extra}</div></div>`;
 }
+// Which tab a referral sits in. A decline the coordinator hasn't sent on yet still needs an answer from her.
+function refTabOf(r) {
+  if (r.acceptance === 'waiting') return 'answer';
+  if (r.acceptance === 'declined') return !isService() && !r.sent_on_to && r.case_open ? 'answer' : 'declined';
+  return 'accepted';
+}
 function referralsHtml(o) {
-  if (!o.referrals.length) return `<div class="empty">No referrals waiting for an answer.</div>`;
-  return `<div class="approvals">${o.referrals.map(r => `
+  const tabs = [['answer', isService() ? 'Needs your answer' : 'Needs an answer'], ['accepted', 'Accepted'], ['declined', 'Declined']];
+  const rows = o.referrals.filter(r => refTabOf(r) === S.refTab);
+  const bar = `<div class="tabs">${tabs.map(([k, l]) => `<button class="${S.refTab === k ? 'on' : ''}" data-reftab="${k}">${l} (${o.referrals.filter(r => refTabOf(r) === k).length})</button>`).join('')}</div>`;
+  if (!rows.length) return bar + `<div class="empty">${S.refTab === 'answer' ? 'No referrals waiting for an answer.' : 'None in the last 60 days.'}</div>`;
+  return bar + `<div class="approvals">${rows.map(r => `
     <div class="apc">
       <div class="top2"><span class="pri ${r.priority}">${r.priority}</span><strong>${esc(r.patient)}</strong>
         <span class="mono" style="color:var(--ink-soft)">${esc(r.mrn)}</span>
-        <span class="chip ${r.acceptance}">${esc(accLabel(r.acceptance))}</span>${r.in_network ? '' : '<span class="chip">Outside network</span>'}</div>
+        <span class="chip ${r.acceptance}">${esc(accLabel(r.acceptance))}</span>${r.in_network ? '' : '<span class="chip">Outside network</span>'}
+        ${r.acceptance === 'accepted' && r.referral_status !== 'pending' ? `<span class="chip ${r.referral_status}">${esc(r.referral_status)}</span>` : ''}</div>
       <div class="small">To ${esc(r.referred_to)} · sent ${when(r.referred_at)}${r.acceptance === 'waiting' ? ` · answer by ${when(r.answer_by)}` : ''} · due ${esc(r.deadline)}</div>
       <div class="small" style="margin-top:2px">Results: ${esc(r.findings)} · Family doctor: ${esc(r.family_doctor)}</div>
-      ${r.acceptance === 'declined' ? `<div class="reason" style="margin-top:8px">Declined: ${esc(r.decline_reason)}</div>` : ''}
-      ${r.can_answer ? answerBox(r.referral_id, `<button class="btn ghost" data-case="${r.case_id}">Open case</button>`)
-        : `<div class="btns"><button class="btn ghost" data-case="${r.case_id}">Open case</button></div>`}
+      ${r.responded_at ? `<div class="small" style="margin-top:2px">${r.acceptance === 'declined' ? 'Declined' : 'Accepted'} by ${esc(r.responded_by)}, ${when(r.responded_at)}</div>` : ''}
+      ${r.acceptance === 'declined' ? `<div class="reason" style="margin-top:8px">Reason: ${esc(r.decline_reason)}${r.sent_on_to ? ` · sent on to ${esc(r.sent_on_to)}` : ''}</div>` : ''}
+      ${r.can_answer ? answerBox(r.referral_id, r.can_open ? `<button class="btn ghost" data-case="${r.case_id}">Open case</button>` : '')
+        : r.can_open ? `<div class="btns"><button class="btn ghost" data-case="${r.case_id}">Open case</button></div>`
+        : '<div class="small" style="margin-top:6px">You declined this one, so the case details are no longer open to you.</div>'}
     </div>`).join('')}</div>`;
 }
 
@@ -527,7 +542,7 @@ function detailHtml() {
       <dl class="facts">
         <div><dt>Record</dt><dd class="mono">${esc(d.mrn)}</dd></div><div><dt>Age, sex</dt><dd>${esc(d.age)}, ${esc(d.sex)}</dd></div>
         <div><dt>Family doctor</dt><dd>${esc(d.family_doctor)}</dd></div><div><dt>Clinic</dt><dd>${esc(d.clinic)}</dd></div>
-        <div><dt>Phone</dt><dd>${esc(d.contact.phone || 'None on file')}</dd></div><div><dt>App messages</dt><dd>${d.contact.consent === 'rejected' ? 'Declined' : 'Agreed'}</dd></div>
+        <div><dt>App sign-in</dt><dd><span class="mono">${esc(d.contact.mrn || '')}</span>, born ${d.contact.birth_date ? new Date(d.contact.birth_date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''}</dd></div><div><dt>Phone</dt><dd>${esc(d.contact.phone || 'None on file')}</dd></div><div><dt>App messages</dt><dd>${d.contact.consent === 'rejected' ? 'Declined' : 'Agreed'}</dd></div>
         <div><dt>Plan</dt><dd>${esc(d.plan)}</dd></div><div><dt>Language</dt><dd>${d.contact.language === 'ar' ? 'Arabic' : 'English'}</dd></div><div><dt>Text alerts</dt><dd>${({ sms: 'SMS', whatsapp: 'WhatsApp', none: 'Off' })[d.contact.texts] || 'SMS'}</dd></div><div><dt>Understood</dt><dd>${d.understood_at ? 'Yes, ' + when(d.understood_at) : 'Not yet confirmed'}</dd></div><div><dt>Deadline</dt><dd>${esc(d.deadline)}${d.overdue ? ' <span class="chip overdue">past</span>' : ''}</dd></div>
       </dl>
       ${d.status === 'escalated' && d.escalation_reason ? `<div class="reason">${esc(d.escalation_reason)}</div>` : ''}
@@ -628,6 +643,7 @@ $.addEventListener('click', e => {
   const t = e.target.closest('button, .row, [data-case]');
   if (!t) return;
   if (t.dataset.aftervisit) { act('after_visit_done', { case_id: Number(t.dataset.aftervisit) }, 'Marked as followed up.').then(loadReports); return; }
+  if (t.dataset.reftab) { S.refTab = t.dataset.reftab; render(); return; }
   if (t.dataset.view) { S.view = t.dataset.view; S.q = ''; if (S.view === 'reports') { S.reports = null; loadReports(); } render(); return; }
   if (t.dataset.case && !t.dataset.approve) { openCase(Number(t.dataset.case)); return; }
   if (t.hasAttribute('data-close')) { S.sel = null; S.detail = null; render(); return; }

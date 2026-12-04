@@ -61,7 +61,7 @@ language sql stable set search_path = public as $$
     'outcome', c.outcome, 'closed_at', c.closed_at,
     'confirm', jsonb_build_object('needed', confirm_test_for(c.id), 'test', c.confirm_test, 'result', c.confirm_result,
                                   'finding', c.confirm_finding, 'at', c.confirm_at, 'by', (select name from practitioners where id = c.confirm_by)),
-    'contact', jsonb_build_object('phone', p.phone, 'email', p.email, 'consent', p.consent_status, 'district', p.district, 'language', p.language, 'texts', p.text_channel),
+    'contact', jsonb_build_object('mrn', p.mrn, 'birth_date', p.birth_date, 'phone', p.phone, 'email', p.email, 'consent', p.consent_status, 'district', p.district, 'language', p.language, 'texts', p.text_channel),
     'plan', pl.name,
     'findings_list', (select jsonb_agg(jsonb_build_object('rule_code', f.rule_code, 'priority', f.priority, 'value', f.value_text, 'target_days', f.target_days) order by f.priority)
                         from case_findings f where f.case_id = c.id),
@@ -261,19 +261,31 @@ begin
             'mine', (select p.gp_id from cases c join patients p on p.id = c.patient_id where c.id = m.case_id) = v_me.id)
           order by (select priority from cases where id = m.case_id), m.id)
           from messages m where m.case_id = any(v_ids) and m.status = 'draft' and m.kind = 'result' and not v_svc), '[]'::jsonb),
-      -- Referrals needing an answer, and declines nobody has re-routed yet. A service desk also sees its accepted ones still to be seen.
-      'referrals', coalesce((select jsonb_agg(team_case_row(r.case_id) || jsonb_build_object(
-            'referral_id', r.id, 'referred_to', coalesce(rp.name, rs.name), 'acceptance', r.acceptance, 'referral_status', r.status,
-            'referred_at', r.created_at, 'decline_reason', r.decline_reason, 'in_network', r.in_network,
-            'answer_by', r.created_at + setting('accept_within_days')::int * followup_day(),
-            'can_answer', r.acceptance = 'waiting' and (not v_doctor and not v_svc or r.practitioner_id = v_me.id or r.service_id = v_me.service_id))
-          order by (r.acceptance = 'waiting') desc, (select priority from cases where id = r.case_id), r.created_at)
-          from referrals r join cases c on c.id = r.case_id
-          left join practitioners rp on rp.id = r.practitioner_id left join services rs on rs.id = r.service_id
-         where r.case_id = any(v_ids) and c.status not in ('closed', 'lost')
-           and ((r.acceptance = 'waiting' and r.status <> 'cancelled')
-             or (r.acceptance = 'declined' and not exists (select 1 from referrals n where n.case_id = r.case_id and n.id > r.id))
-             or (v_svc and r.service_id = v_me.service_id and r.acceptance = 'accepted' and r.status in ('pending', 'booked')))), '[]'::jsonb),
+      -- Referrals to services from the last 60 days: the ones needing an answer, and the history of what was accepted
+      -- or declined. A service desk sees everything sent to it, including the ones it declined (gap 5).
+      'referrals', coalesce((select jsonb_agg(x.j order by x.waiting desc, x.created_at desc) from (
+          select (r.acceptance = 'waiting' and r.status <> 'cancelled') as waiting, r.created_at,
+                 team_case_row(r.case_id) || jsonb_build_object(
+                   'referral_id', r.id, 'referred_to', coalesce(rp.name, rs.name), 'acceptance', r.acceptance, 'referral_status', r.status,
+                   'referred_at', r.created_at, 'decline_reason', r.decline_reason, 'in_network', r.in_network,
+                   'responded_at', r.responded_at,
+                   'responded_by', case when r.responded_by like 'system:%' then 'CareLoop' else coalesce(rb.name, r.responded_by) end,
+                   'answer_by', r.created_at + setting('accept_within_days')::int * followup_day(),
+                   'case_open', c.status not in ('closed', 'lost'),
+                   'can_open', team_can_see(v_me.id, r.case_id),
+                   'sent_on_to', (select coalesce(np.name, ns.name) from referrals n left join practitioners np on np.id = n.practitioner_id
+                                    left join services ns on ns.id = n.service_id where n.case_id = r.case_id and n.id > r.id order by n.id limit 1),
+                   'can_answer', r.acceptance = 'waiting' and r.status <> 'cancelled'
+                                 and (v_me.role = 'coordinator' or r.practitioner_id = v_me.id or (v_svc and r.service_id = v_me.service_id))) as j
+            from referrals r join cases c on c.id = r.case_id
+            left join practitioners rp on rp.id = r.practitioner_id left join services rs on rs.id = r.service_id
+            left join practitioners rb on rb.id = r.responded_by
+           where (r.service_id is not null or r.acceptance <> 'accepted')
+             and (case when v_svc then r.service_id = v_me.service_id else r.case_id = any(v_ids) end)
+             and r.created_at > now() - interval '60 days'
+             and not (r.status = 'cancelled' and r.acceptance = 'waiting')
+           order by (r.acceptance = 'waiting') desc, r.created_at desc
+           limit 300) x), '[]'::jsonb),
       -- Questions waiting for my answer, and answers to my questions from the last week
       'questions', coalesce((select jsonb_agg(team_case_row(q.case_id) || jsonb_build_object(
             'question_id', q.id, 'question', q.question, 'asked_at', q.asked_at, 'asked_by', qa.name, 'asked_to', qt.name,
