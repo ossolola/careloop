@@ -190,7 +190,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 // ---- Language: English or Arabic. Once signed in, the patient's record decides; before that, this browser does.
 const TEXT = {
   en: {
-    signOut: 'Sign out', idleOut: 'You were signed out after 15 minutes without activity, to keep your results private.', switchTo: 'العربية', switchLabel: 'عرض التطبيق بالعربية',
+    resuming: 'Signing you back in…', signOut: 'Sign out', idleOut: 'You were signed out after 15 minutes without activity, to keep your results private.', switchTo: 'العربية', switchLabel: 'عرض التطبيق بالعربية',
     loginTitle: 'Your screening follow-up', loginLede: 'See your results, book your appointment and get help, all in one place.',
     mrn: 'Record number', dob: 'Date of birth', checking: 'Checking…', continue: 'Continue',
     loginHint: 'Demo only. In a real rollout you would sign in with UAE PASS through the Sahatna app. Try <code>CL-0032</code> with <code>29 Aug 1981</code>, or <code>CL-0025</code> with <code>27 Dec 2002</code> for Arabic.',
@@ -236,7 +236,7 @@ const TEXT = {
     },
   },
   ar: {
-    signOut: 'تسجيل الخروج', idleOut: 'تم تسجيل خروجك بعد 15 دقيقة دون نشاط، حفاظًا على خصوصية نتائجك.', switchTo: 'English', switchLabel: 'Show the app in English',
+    resuming: 'جارٍ تسجيل دخولك…', signOut: 'تسجيل الخروج', idleOut: 'تم تسجيل خروجك بعد 15 دقيقة دون نشاط، حفاظًا على خصوصية نتائجك.', switchTo: 'English', switchLabel: 'Show the app in English',
     loginTitle: 'متابعة نتائج فحصك', loginLede: 'اطّلع على نتائجك واحجز موعدك واطلب المساعدة، كل ذلك في مكان واحد.',
     mrn: 'رقم الملف الطبي', dob: 'تاريخ الميلاد', checking: 'جارٍ التحقق…', continue: 'متابعة',
     loginHint: 'نسخة تجريبية فقط. عند التطبيق الفعلي ستسجّل الدخول باستخدام الهوية الرقمية (UAE PASS) عبر تطبيق صحتنا. جرّب <code dir="ltr">CL-0025</code> مع <code dir="ltr">27 Dec 2002</code>.',
@@ -492,7 +492,8 @@ let lastView = '';
 function render() {
   const d = state.data;
   let html, view;
-  if (!d) { html = loginView(); view = 'login'; }
+  if (!d && state.resuming) { html = '<div class="spinner" style="margin-top:38vh" role="status" aria-label="Loading"></div>'; view = 'resume'; }
+  else if (!d) { html = loginView(); view = 'login'; }
   else if (d.patient.consent === 'needed') { html = consentView(d); view = 'consent'; }
   else { html = homeView(d); view = 'home:' + (d.case ? d.case.status : 'none'); }
   view += ':' + lang;
@@ -548,7 +549,11 @@ setInterval(() => {
 }, 30000);
 
 const saved = recall();
-if (saved && saved.mrn && saved.dob) { state.mrn = saved.mrn; state.dob = saved.dob; call('home'); } else render();
+if (saved && saved.mrn && saved.dob) {
+  // Signed in before the refresh: show a short "signing you back in" line, not the sign-in form
+  Object.assign(state, { mrn: saved.mrn, dob: saved.dob, resuming: true });
+  call('home').then(() => { state.resuming = false; render(); });
+} else render();
 </script>
 </body>
 </html>

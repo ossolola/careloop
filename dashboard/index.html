@@ -104,6 +104,8 @@ h1, h2, h3 { font-family: Fraunces, serif; font-weight: 500; letter-spacing: -.0
 .chip.accepted { background: var(--teal-wash); color: var(--teal-mid); }
 .chip.waiting, .chip.accepted, .chip.declined { text-transform: none; }
 .refans { margin-top: 8px; display: grid; gap: 6px; }
+.loader { width: 30px; height: 30px; border: 3px solid var(--line); border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; margin: 38vh auto 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .tabs { display: flex; gap: 6px; padding: 12px 16px 0; flex-wrap: wrap; }
 .tabs button { border: 1px solid var(--line); background: transparent; color: var(--ink-soft); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .tabs button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
@@ -225,7 +227,7 @@ const isCoord = () => S.me && S.me.role === 'coordinator';
 // you signed in but closing the tab signs you out.
 const SESSION_KEY = 'careloop-team-session';
 const saveSession = () => { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ staffId: S.staffId, token: S.pin, idle: S.idleMinutes })); } catch (e) {} };
-const clearSession = () => { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} };
+const clearSession = () => { try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('careloop-team-ui'); } catch (e) {} };
 const readSession = () => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } };
 let lastActivity = Date.now();
 ['click', 'keydown', 'wheel', 'touchstart', 'pointermove'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
@@ -285,6 +287,9 @@ async function act(action, payload, okText) {
 }
 
 /* ---------- login ---------- */
+// Shown for the second or two it takes to check a saved session after a refresh, instead of flashing the sign-in form
+function splashView() { return '<div class="loader" role="status" aria-label="Loading"></div>'; }
+
 function loginView() {
   const doctors = S.staff.filter(s => s.role === 'family-doctor'), coords = S.staff.filter(s => s.role === 'coordinator'), desks = S.staff.filter(s => s.role === 'service-staff');
   return `<div class="login"><form class="box" id="login">
@@ -637,6 +642,15 @@ function mainView() {
 // except the case panel when a different case has just been opened.
 const SCROLLERS = ['.rows', '.approvals', '.rep', '.detail'];
 let lastRenderedCase = null;
+// Where you were (view, open case, tab, search, scroll), so a refresh puts you back in the same place.
+const UI_KEY = 'careloop-team-ui';
+function saveUi() {
+  if (!S.ov) return;
+  try { sessionStorage.setItem(UI_KEY, JSON.stringify({ view: S.view, sel: S.sel, refTab: S.refTab, q: S.q || '', y: window.scrollY,
+    scroll: Object.fromEntries(SCROLLERS.map(sel => [sel, document.querySelector(sel)?.scrollTop || 0])) })); } catch (e) {}
+}
+window.addEventListener('beforeunload', saveUi);
+
 function render() {
   const scroll = { win: window.scrollY };
   SCROLLERS.forEach(sel => { const el = document.querySelector(sel); if (el) scroll[sel] = el.scrollTop; });
@@ -644,7 +658,7 @@ function render() {
   lastRenderedCase = S.sel;
   const focus = document.activeElement && document.activeElement.id;
   const typed = {}; document.querySelectorAll('textarea, input').forEach(el => { if (el.id || el.dataset.body) typed[el.id || 'b' + el.dataset.body] = el.value; });
-  $.innerHTML = S.ov ? mainView() : loginView();
+  $.innerHTML = S.ov ? mainView() : S.resuming ? splashView() : loginView();
   document.querySelectorAll('textarea, input').forEach(el => { const k = el.id || 'b' + el.dataset.body; if (typed[k] !== undefined && el.type !== 'password' && el.id !== 'q') el.value = typed[k]; });
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
   SCROLLERS.forEach(sel => { const el = document.querySelector(sel); if (el && scroll[sel] !== undefined && (sel !== '.detail' || sameCase)) el.scrollTop = scroll[sel]; });
@@ -730,6 +744,7 @@ setInterval(() => {
 }, 30000);
 
 (async () => {
+  S.resuming = !!(readSession() || {}).token;
   render();
   try { const r = await api('staff', {}, { staff_id: '', pin: '' }); if (r.ok) S.staff = r.staff; }
   catch (e) { S.loginError = 'CareLoop is not reachable right now. Check that n8n is running.'; }
@@ -737,8 +752,22 @@ setInterval(() => {
   const saved = readSession();
   if (saved && saved.token) {
     Object.assign(S, { staffId: saved.staffId, pin: saved.token, idleMinutes: saved.idle || 30 });
-    if (!(await loadOverview(true))) { clearSession(); Object.assign(S, { staffId: '', pin: '' }); }
+    let ui = null; try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) {}
+    if (ui) Object.assign(S, { view: ui.view || S.view, refTab: ui.refTab || 'answer', q: ui.q || '' });
+    if (await loadOverview(true)) {
+      if (ui && ui.sel) { S.sel = ui.sel; const r = await api('case', { case_id: ui.sel, _poll: true }); if (r.ok) S.detail = r.case; else S.sel = null; }
+      if (S.view === 'reports') loadReports();
+      S.resuming = false; render();
+      lastRenderedCase = S.sel;   // keep the case panel's scroll on the next redraw
+      if (ui) {
+        SCROLLERS.forEach(sel => { const el = document.querySelector(sel); if (el && ui.scroll && ui.scroll[sel]) el.scrollTop = ui.scroll[sel]; });
+        window.scrollTo(0, ui.y || 0);
+      }
+      return;
+    }
+    clearSession(); Object.assign(S, { staffId: '', pin: '' });
   }
+  S.resuming = false;
   render();
 })();
 </script>
