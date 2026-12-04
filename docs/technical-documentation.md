@@ -107,6 +107,7 @@ Six rules fill gaps in the guidelines and are my proposals, pending a clinician'
 - Doctors see only their own patients: the ones they are the family doctor for, or that were referred to them. A receiving service sees only the cases referred to it, and loses sight of a case once it declines the referral. The coordinator sees every case. This is checked inside the database function, not just hidden on the page.
 - Row level security is on for every table and there are no public policies. The public Supabase keys cannot run any CareLoop function.
 - The intake webhook needs a lab key. The app and dashboard webhooks only accept calls from the GitHub Pages site.
+- Staff enter the PIN once. The database swaps it for a session token that ends after 30 minutes without activity or 8 hours after sign-in, and the dashboard signs itself out at the same point. The patient app signs out after 15 minutes without activity. Both keep you signed in through a page refresh, and closing the tab signs you out.
 - The demo reset can only be run from the Supabase SQL editor.
 - `db/safety_check.sql` runs 23 read-only checks covering access, patient safety and data integrity. Two were added in December: every declined referral reached the coordinator, and no referral sits unanswered past its window without the coordinator knowing.
 - If a coordinator alert email fails, for example because the Gmail sign-in expired, the follow-up workflow tries again every 15 minutes until it goes through, and the safety check flags any alert not delivered within 20 minutes.

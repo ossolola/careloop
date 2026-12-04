@@ -220,6 +220,23 @@ const isDoctor = () => S.me && S.me.role === 'family-doctor';
 const isService = () => S.me && S.me.role === 'service-staff';
 const isCoord = () => S.me && S.me.role === 'coordinator';
 
+// Sign-in session. The PIN is sent once; after that the dashboard holds a session token that the database
+// ends after 30 minutes without activity or 8 hours in all. It's kept in sessionStorage, so a refresh keeps
+// you signed in but closing the tab signs you out.
+const SESSION_KEY = 'careloop-team-session';
+const saveSession = () => { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ staffId: S.staffId, token: S.pin, idle: S.idleMinutes })); } catch (e) {} };
+const clearSession = () => { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} };
+const readSession = () => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } };
+let lastActivity = Date.now();
+['click', 'keydown', 'wheel', 'touchstart', 'pointermove'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
+
+function signOut(message) {
+  if (S.pin && !message) api('logout').catch(() => {});
+  clearSession();
+  Object.assign(S, { me: null, pin: '', staffId: '', ov: null, sel: null, detail: null, view: 'approvals', refTab: 'answer', q: '', reports: null, busy: false, loginError: message || '' });
+  render();
+}
+
 async function api(action, payload = {}, creds) {
   const c = creds || { staff_id: S.staffId, pin: S.pin };
   const res = await fetch(API_URL, {
@@ -227,7 +244,9 @@ async function api(action, payload = {}, creds) {
     headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' },
     body: JSON.stringify({ ...c, action, payload }),
   });
-  return res.json();
+  const r = await res.json();
+  if (r && r.session_expired && S.ov) setTimeout(() => signOut(r.error), 0);
+  return r;
 }
 
 function toast(text, err) {
@@ -236,9 +255,9 @@ function toast(text, err) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
 }
 
-async function loadOverview(quiet) {
+async function loadOverview(quiet, poll) {
   try {
-    const r = await api('overview');
+    const r = await api('overview', poll ? { _poll: true } : {});
     if (!r.ok) { if (!quiet) toast(r.error, true); return false; }
     if (!S.ov && r.me.role === 'service-staff') S.view = 'referrals';
     S.ov = r; S.me = r.me; render(); return true;
@@ -614,22 +633,41 @@ function mainView() {
       ${detailHtml()}</div>`;
 }
 
+// Redrawing the page replaces its HTML, which used to throw every list back to the top. Keep each scroll position,
+// except the case panel when a different case has just been opened.
+const SCROLLERS = ['.rows', '.approvals', '.rep', '.detail'];
+let lastRenderedCase = null;
 function render() {
+  const scroll = { win: window.scrollY };
+  SCROLLERS.forEach(sel => { const el = document.querySelector(sel); if (el) scroll[sel] = el.scrollTop; });
+  const sameCase = lastRenderedCase === S.sel;
+  lastRenderedCase = S.sel;
   const focus = document.activeElement && document.activeElement.id;
   const typed = {}; document.querySelectorAll('textarea, input').forEach(el => { if (el.id || el.dataset.body) typed[el.id || 'b' + el.dataset.body] = el.value; });
   $.innerHTML = S.ov ? mainView() : loginView();
   document.querySelectorAll('textarea, input').forEach(el => { const k = el.id || 'b' + el.dataset.body; if (typed[k] !== undefined && el.type !== 'password' && el.id !== 'q') el.value = typed[k]; });
-  if (focus) document.getElementById(focus)?.focus();
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+  SCROLLERS.forEach(sel => { const el = document.querySelector(sel); if (el && scroll[sel] !== undefined && (sel !== '.detail' || sameCase)) el.scrollTop = scroll[sel]; });
+  if (S.ov) window.scrollTo(0, scroll.win);
 }
 
 $.addEventListener('submit', async e => {
   if (e.target.id !== 'login') return;
   e.preventDefault();
-  S.staffId = document.getElementById('staff').value; S.pin = document.getElementById('pin').value;
+  const staffId = document.getElementById('staff').value, pin = document.getElementById('pin').value;
   S.busy = true; S.loginError = ''; render();
-  const ok = await loadOverview(true);
+  let ok = false;
+  try {
+    const r = await api('login', {}, { staff_id: staffId, pin });
+    if (r.ok) {
+      Object.assign(S, { staffId, pin: r.token, idleMinutes: r.idle_minutes || 30 });
+      lastActivity = Date.now();
+      ok = await loadOverview(true);
+      if (ok) saveSession();
+    }
+  } catch (e) {}
   S.busy = false;
-  if (!ok) { S.loginError = 'Name or PIN not recognised, or CareLoop is not reachable.'; S.pin = ''; }
+  if (!ok) { S.loginError = 'Name or PIN not recognised, or CareLoop is not reachable.'; S.pin = ''; S.staffId = ''; }
   render();
 });
 
@@ -648,7 +686,7 @@ $.addEventListener('click', e => {
   if (t.dataset.case && !t.dataset.approve) { openCase(Number(t.dataset.case)); return; }
   if (t.hasAttribute('data-close')) { S.sel = null; S.detail = null; render(); return; }
   if (t.hasAttribute('data-refresh')) { loadOverview(); if (S.sel) openCase(S.sel); if (S.view === 'reports') loadReports(); return; }
-  if (t.hasAttribute('data-logout')) { Object.assign(S, { me: null, pin: '', staffId: '', ov: null, sel: null, detail: null, view: 'approvals', q: '' }); render(); return; }
+  if (t.hasAttribute('data-logout')) { signOut(); return; }
   if (t.dataset.approve) {
     const box = document.querySelector(`[data-body="${t.dataset.approve}"]`);
     act('approve', { message_id: Number(t.dataset.approve), body: box ? box.value : null }, 'Approved. It goes to the patient on the next run.'); return;
@@ -681,12 +719,26 @@ $.addEventListener('click', e => {
   }
 });
 
-setInterval(() => { if (S.ov && !S.busy && !document.querySelector('textarea:focus, input:focus')) { loadOverview(true); if (S.sel) api('case', { case_id: S.sel }).then(r => { if (r.ok) { S.detail = r.case; render(); } }); } }, 30000);
+// Refresh every 30 seconds (these calls don't count as activity), and sign out after the idle limit.
+setInterval(() => {
+  if (!S.ov) return;
+  if (Date.now() - lastActivity > (S.idleMinutes || 30) * 60000) { signOut(`You were signed out after ${S.idleMinutes || 30} minutes without activity.`); return; }
+  if (!S.busy && !document.querySelector('textarea:focus, input:focus')) {
+    loadOverview(true, true);
+    if (S.sel) api('case', { case_id: S.sel, _poll: true }).then(r => { if (r.ok && S.sel === r.case.case_id) { S.detail = r.case; render(); } });
+  }
+}, 30000);
 
 (async () => {
   render();
   try { const r = await api('staff', {}, { staff_id: '', pin: '' }); if (r.ok) S.staff = r.staff; }
   catch (e) { S.loginError = 'CareLoop is not reachable right now. Check that n8n is running.'; }
+  // Still signed in from before the refresh?
+  const saved = readSession();
+  if (saved && saved.token) {
+    Object.assign(S, { staffId: saved.staffId, pin: saved.token, idleMinutes: saved.idle || 30 });
+    if (!(await loadOverview(true))) { clearSession(); Object.assign(S, { staffId: '', pin: '' }); }
+  }
   render();
 })();
 </script>

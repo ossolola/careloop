@@ -1,8 +1,8 @@
 -- CareLoop care-team dashboard backend, called by workflow 5 (the dashboard never talks to Supabase directly).
 -- Run in the Supabase SQL editor after the other function files. Safe to re-run.
 --
--- care_team(staff_id, pin, action, payload)
---   staff (no login), overview, case, approve, book, attendance, outcome, note,
+-- care_team(staff_id, pin_or_token, action, payload)
+--   staff (no login), login (PIN in, session token out), logout, overview, case, approve, book, attendance, outcome, note,
 --   referral_respond (accept or decline a referral), refer_again (coordinator sends a declined referral elsewhere),
 --   ask and answer (one clinician asks another a question about the case, gap 4),
 --   confirm (record the confirmatory test result, gap 6; needed before a doctor closes a case that has one),
@@ -189,6 +189,8 @@ declare
   v_msg    bigint;
   v_svc    boolean;
   v_ref    referrals%rowtype;
+  v_token  text;
+  v_sess   staff_sessions%rowtype;
 begin
   if p_action = 'staff' then
     return jsonb_build_object('ok', true, 'staff',
@@ -196,8 +198,37 @@ begin
   end if;
 
   select * into v_me from practitioners where id = p_staff_id;
-  if not found or p_pin is distinct from setting('staff_pin') then
+  if not found then
     return jsonb_build_object('ok', false, 'error', 'Name or PIN not recognised.');
+  end if;
+
+  -- Sign-in: the PIN is checked here only, and swapped for a session token
+  if p_action = 'login' then
+    if p_pin is distinct from setting('staff_pin') then
+      return jsonb_build_object('ok', false, 'error', 'Name or PIN not recognised.');
+    end if;
+    v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+    insert into staff_sessions (token, staff_id) values (v_token, v_me.id);
+    delete from staff_sessions where created_at < now() - interval '7 days';   -- keep the table small
+    insert into audit_log (actor, action, detail) values (v_me.id, 'staff.signed_in', '{}'::jsonb);
+    return jsonb_build_object('ok', true, 'token', v_token, 'idle_minutes', setting('session_idle_minutes')::int);
+  end if;
+
+  -- Every other call needs a live session. It ends after a spell without activity (the dashboard's own
+  -- 30-second refresh doesn't count as activity) or a fixed time after sign-in.
+  select * into v_sess from staff_sessions where token = p_pin and staff_id = v_me.id and ended_at is null;
+  if not found
+     or v_sess.last_seen < now() - setting('session_idle_minutes')::int * interval '1 minute'
+     or v_sess.created_at < now() - setting('session_max_hours')::int * interval '1 hour' then
+    if found then update staff_sessions set ended_at = now() where token = v_sess.token; end if;
+    return jsonb_build_object('ok', false, 'session_expired', true, 'error', 'Your session has ended. Please sign in again.');
+  end if;
+  if p_action = 'logout' then
+    update staff_sessions set ended_at = now() where token = v_sess.token;
+    return jsonb_build_object('ok', true);
+  end if;
+  if coalesce((p_payload->>'_poll')::boolean, false) is false then
+    update staff_sessions set last_seen = now() where token = v_sess.token;
   end if;
   v_doctor := v_me.role = 'family-doctor';
   v_svc    := v_me.role = 'service-staff';

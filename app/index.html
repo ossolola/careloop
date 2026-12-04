@@ -190,7 +190,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 // ---- Language: English or Arabic. Once signed in, the patient's record decides; before that, this browser does.
 const TEXT = {
   en: {
-    signOut: 'Sign out', switchTo: 'العربية', switchLabel: 'عرض التطبيق بالعربية',
+    signOut: 'Sign out', idleOut: 'You were signed out after 15 minutes without activity, to keep your results private.', switchTo: 'العربية', switchLabel: 'عرض التطبيق بالعربية',
     loginTitle: 'Your screening follow-up', loginLede: 'See your results, book your appointment and get help, all in one place.',
     mrn: 'Record number', dob: 'Date of birth', checking: 'Checking…', continue: 'Continue',
     loginHint: 'Demo only. In a real rollout you would sign in with UAE PASS through the Sahatna app. Try <code>CL-0032</code> with <code>29 Aug 1981</code>, or <code>CL-0025</code> with <code>27 Dec 2002</code> for Arabic.',
@@ -236,7 +236,7 @@ const TEXT = {
     },
   },
   ar: {
-    signOut: 'تسجيل الخروج', switchTo: 'English', switchLabel: 'Show the app in English',
+    signOut: 'تسجيل الخروج', idleOut: 'تم تسجيل خروجك بعد 15 دقيقة دون نشاط، حفاظًا على خصوصية نتائجك.', switchTo: 'English', switchLabel: 'Show the app in English',
     loginTitle: 'متابعة نتائج فحصك', loginLede: 'اطّلع على نتائجك واحجز موعدك واطلب المساعدة، كل ذلك في مكان واحد.',
     mrn: 'رقم الملف الطبي', dob: 'تاريخ الميلاد', checking: 'جارٍ التحقق…', continue: 'متابعة',
     loginHint: 'نسخة تجريبية فقط. عند التطبيق الفعلي ستسجّل الدخول باستخدام الهوية الرقمية (UAE PASS) عبر تطبيق صحتنا. جرّب <code dir="ltr">CL-0025</code> مع <code dir="ltr">27 Dec 2002</code>.',
@@ -322,7 +322,7 @@ async function call(action, payload = {}) {
   }
   state.busy = false; render();
 }
-const errorHtml = () => state.error ? `<div class="error" role="alert">${esc(T().errors[state.error] || T().errors.unknown)}</div>` : '';
+const errorHtml = () => state.error ? `<div class="error" role="alert">${esc(state.error === 'idle' ? T().idleOut : (T().errors[state.error] || T().errors.unknown))}</div>` : '';
 
 function headerHtml(withLogout) {
   return `<header><div class="brand">${LOGO}CareLoop</div><div style="display:flex;align-items:center;gap:6px">
@@ -535,6 +535,17 @@ $app.addEventListener('click', e => {
   if (act === 'help-close') { sheetOpen = false; render(); }
   if (act === 'help-send') { const note = document.getElementById('help-note')?.value || ''; sheetOpen = false; call('help', { case_id: caseId, note }); }
 });
+
+// Sign out after 15 minutes without a tap or key press, so results aren't left open on a shared phone.
+// The sign-in is kept for the browser tab only, so a refresh keeps you in and closing the tab signs you out.
+const IDLE_MS = 15 * 60000;
+let lastActivity = Date.now();
+['click', 'keydown', 'touchstart', 'wheel', 'pointermove'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  if (state.data && Date.now() - lastActivity > IDLE_MS) {
+    Object.assign(state, { mrn: '', dob: '', data: null, error: 'idle' }); forget(); render();
+  }
+}, 30000);
 
 const saved = recall();
 if (saved && saved.mrn && saved.dob) { state.mrn = saved.mrn; state.dob = saved.dob; call('home'); } else render();

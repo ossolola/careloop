@@ -186,6 +186,16 @@ create table text_outbox (
   error       text
 );
 
+-- ---------- Dashboard sign-in sessions ----------
+
+create table staff_sessions (
+  token       text primary key,
+  staff_id    text not null references practitioners(id),
+  created_at  timestamptz not null default now(),
+  last_seen   timestamptz not null default now(),
+  ended_at    timestamptz
+);
+
 -- ---------- Questions between clinicians, inside a case ----------
 
 create table case_questions (
@@ -282,3 +292,4 @@ alter table messages        enable row level security;
 alter table audit_log       enable row level security;
 alter table case_questions  enable row level security;
 alter table text_outbox     enable row level security;
+alter table staff_sessions  enable row level security;
