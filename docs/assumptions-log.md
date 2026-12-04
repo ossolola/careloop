@@ -13,6 +13,11 @@ Notes on what I assumed while building. The final version of these, with the lim
 - Abnormal results are flagged with fixed rules, not AI. Gemini only writes the messages patients read. I want the flagging to be something a doctor can check line by line.
 - Thresholds come from ADA, AHA/ACC, WHO and KDIGO, plus the DoH 2025 cervical and breast screening standards. I couldn't find Abu Dhabi's own numbers for BP, sugar, BMI, cholesterol or kidney function.
 - "5 working days" is coded as 7 calendar days. "Next screening" is coded as 3 years.
+- A receiving service has 2 days to accept a referral before the coordinator is told. That's my default and a setting.
+- A referral to the patient's own family doctor counts as accepted. Only referrals to another service wait for an answer.
+- P1 and P2 cases need a confirmatory test result before a doctor can close them. P3 and P4 don't, since they're advice or recall.
+- Text alerts default to SMS for patients with a phone who agreed to messages, because clinics in the UAE already text appointment reminders. The patient can switch to WhatsApp or turn texts off.
+- Arabic messages use fixed templates, not Gemini, so the wording can be reviewed once and stays the same.
 
 ## Dependencies
 
@@ -24,8 +29,8 @@ Notes on what I assumed while building. The final version of these, with the lim
 ## Limitations
 
 - Not tested on real patients or in a real clinic. Test results only show the logic works on synthetic cases.
-- Some rules are my proposals and still need a doctor to confirm them: diastolic higher than systolic, patients over 75, cervical or mammogram results on a male record, and random glucose between 11.1 and 16.6.
-- There's no rule for very low blood pressure yet.
+- Some rules are my proposals and still need a doctor to confirm them: diastolic higher than systolic, patients over 75, cervical or mammogram results on a male record, random glucose between 11.1 and 16.6, and the low blood pressure rule (systolic under 90) added in December.
+- The Arabic wording hasn't been checked by a native-speaking clinician yet.
 - FIT, cervical and mammogram results use placeholder codes. A pilot would map them to proper LOINC or SNOMED codes.
 - Lung cancer screening, full blood count, depression screening and the hearing and vision checks are left out to keep the build tight.
 

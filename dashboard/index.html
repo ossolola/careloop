@@ -6,7 +6,7 @@
 <title>CareLoop Care Team</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root {
   --sand: #f6f1e7; --sand-deep: #ece3d2; --card: #fffdf8; --ink: #1d2826; --ink-soft: #5b6764;
@@ -42,7 +42,7 @@ h1, h2, h3 { font-family: Fraunces, serif; font-weight: 500; letter-spacing: -.0
 .iconbtn:hover { background: var(--sand); }
 
 /* KPIs */
-.kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding: 16px 22px 6px; }
+.kpis { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 10px; padding: 16px 22px 6px; }
 .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
 .kpi .v { font-family: Fraunces, serif; font-size: 28px; line-height: 1.1; font-weight: 500; }
 .kpi .l { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
@@ -98,7 +98,28 @@ h1, h2, h3 { font-family: Fraunces, serif; font-weight: 500; letter-spacing: -.0
 .msg { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--sand); }
 .msg .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
 .msg p { margin: 0; }
-textarea, input[type=datetime-local], input[type=password], select { width: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
+.chip.lang { background: var(--teal-wash); color: var(--teal); text-transform: none; }
+.chip.waiting { background: var(--amber-wash); color: var(--amber); }
+.chip.declined, .chip.cancelled { background: var(--red-wash); color: var(--red); }
+.chip.accepted { background: var(--teal-wash); color: var(--teal-mid); }
+.chip.waiting, .chip.accepted, .chip.declined { text-transform: none; }
+.refans { margin-top: 8px; display: grid; gap: 6px; }
+.rep { padding: 14px 16px; display: grid; gap: 18px; max-height: calc(100vh - 260px); overflow: auto; }
+.rep h3 { font-size: 13px; font-family: "Hanken Grotesk", sans-serif; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--teal-mid); margin: 0 0 8px; }
+.rep table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rep th { text-align: left; font-weight: 600; color: var(--ink-soft); font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.rep td { padding: 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.rep td.n, .rep th.n { text-align: right; }
+.fun { display: grid; grid-template-columns: 150px 1fr 40px; gap: 6px 10px; align-items: center; font-size: 13px; }
+.fun .bar { height: 12px; border-radius: 6px; background: var(--teal-mid); min-width: 2px; }
+.fun .n { text-align: right; font-variant-numeric: tabular-nums; }
+.refans input, .refans select { width: 100%; }
+.small { font-size: 12.5px; color: var(--ink-soft); }
+.encopy { margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
+.encopy summary { cursor: pointer; font-weight: 600; font-size: 12.5px; }
+.encopy p { margin: 4px 0 0; }
+textarea[dir="rtl"], p[dir="rtl"] { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
+textarea, input[type=datetime-local], input[type=password], .refans input, input.txt, select { width: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
 textarea:focus, input:focus, select:focus { border-color: var(--teal-mid); }
 .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; background: var(--teal); color: #fff; }
 @media (prefers-color-scheme: dark) { .btn { color: #0c1615; } }
@@ -193,6 +214,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const when = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' }) : '';
 const LOGO = '<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 0 11.3 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22.5 6.5l5 5.5-6.8 1.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 16.5l3.5 3.5 7-7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const isDoctor = () => S.me && S.me.role === 'family-doctor';
+const isService = () => S.me && S.me.role === 'service-staff';
+const isCoord = () => S.me && S.me.role === 'coordinator';
 
 async function api(action, payload = {}, creds) {
   const c = creds || { staff_id: S.staffId, pin: S.pin };
@@ -214,6 +237,7 @@ async function loadOverview(quiet) {
   try {
     const r = await api('overview');
     if (!r.ok) { if (!quiet) toast(r.error, true); return false; }
+    if (!S.ov && r.me.role === 'service-staff') S.view = 'referrals';
     S.ov = r; S.me = r.me; render(); return true;
   } catch (e) { if (!quiet) toast('Could not reach CareLoop. Is n8n running?', true); return false; }
 }
@@ -229,14 +253,18 @@ async function act(action, payload, okText) {
   try {
     const r = await api(action, payload);
     if (!r.ok) toast(r.error, true);
-    else { toast(okText); if (r.case && S.sel === r.case.case_id) S.detail = r.case; await loadOverview(true); }
+    else {
+      toast(okText);
+      document.querySelectorAll('#askq, #note, #outcome, #cresult, [id^="ans"], [id^="why"]').forEach(el => { el.value = ''; });
+      if (r.case && S.sel === r.case.case_id) S.detail = r.case; await loadOverview(true);
+    }
   } catch (e) { toast('Could not reach CareLoop.', true); }
   S.busy = false; render();
 }
 
 /* ---------- login ---------- */
 function loginView() {
-  const doctors = S.staff.filter(s => s.role === 'family-doctor'), coords = S.staff.filter(s => s.role === 'coordinator');
+  const doctors = S.staff.filter(s => s.role === 'family-doctor'), coords = S.staff.filter(s => s.role === 'coordinator'), desks = S.staff.filter(s => s.role === 'service-staff');
   return `<div class="login"><form class="box" id="login">
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}CareLoop <small>Care team</small></div>${THEME.button()}</div>
     <h1>Sign in</h1><p>Screening follow-up for your clinic.</p>
@@ -244,11 +272,12 @@ function loginView() {
     <select id="staff" required><option value="">Choose…</option>
       ${coords.length ? `<optgroup label="Screening coordinator">${coords.map(s => `<option value="${esc(s.id)}" ${s.id === S.staffId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : ''}
       ${doctors.length ? `<optgroup label="Family doctors">${doctors.map(s => `<option value="${esc(s.id)}" ${s.id === S.staffId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : ''}
+      ${desks.length ? `<optgroup label="Receiving services">${desks.map(s => `<option value="${esc(s.id)}" ${s.id === S.staffId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : ''}
     </select>
     <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
     <button class="btn" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Signing in…' : 'Sign in'}</button>
     ${S.loginError ? `<div class="err">${esc(S.loginError)}</div>` : ''}
-    <p class="hint">Demo PIN: <span class="mono">2026</span>. Sign in as Layla to see every case as the coordinator, or as a doctor to see only your own patients, approve their messages and close their cases. A real rollout would use the clinic's staff sign-on.</p>
+    <p class="hint">Demo PIN: <span class="mono">2026</span>. Sign in as Layla to see every case as the coordinator, or as a doctor to see only your own patients, approve their messages and close their cases, or as a receiving service to accept or decline the referrals sent to it. A real rollout would use the clinic's staff sign-on.</p>
   </form></div>`;
 }
 
@@ -257,6 +286,9 @@ const VIEWS = [
   ['approvals', 'Needs approval', o => o.approvals.length, true],
   ['urgent', 'Urgent (P1)', o => o.cases.filter(c => c.priority === 'P1').length, true],
   ['escalated', 'With coordinator', o => o.cases.filter(c => c.status === 'escalated').length, true],
+  ['referrals', 'Referrals', o => o.referrals.filter(r => r.acceptance !== 'accepted').length, true],
+  ['questions', 'Questions', o => o.questions.filter(q => q.for_me).length, true],
+  ['reports', 'Reports', o => o.kpis.unsure_after_visit || 0, true],
   ['overdue', 'Past deadline', o => o.cases.filter(c => c.overdue).length, true],
   ['open', 'All open', o => o.cases.length],
   ['closed', 'Closed', o => o.closed.length],
@@ -285,9 +317,11 @@ function kpisHtml(k) {
     ${cell(k.urgent, 'Urgent open', k.urgent ? 'alert' : '')}
     ${cell(k.awaiting_approval, 'Messages to approve', k.awaiting_approval ? 'warn' : '')}
     ${cell(k.escalated, 'With coordinator', k.escalated ? 'warn' : '')}
+    ${cell(k.referrals_waiting + (k.referrals_declined ? ` <small style="font-size:14px;color:var(--ink-soft)">${k.referrals_declined} declined</small>` : ''), 'Referrals not yet accepted', k.referrals_waiting ? 'warn' : '')}
     ${cell(k.overdue, 'Past deadline', k.overdue ? 'alert' : '')}
     ${cell(k.closed + (k.lost ? ` <small style="font-size:14px;color:var(--ink-soft)">+${k.lost} lost</small>` : ''), 'Loops closed', 'good')}
     ${cell(k.closed_on_time_pct == null ? '–' : k.closed_on_time_pct + '%', 'Closed within deadline', 'good')}
+    ${cell(k.told_in_app ? `${k.understood}<small style="font-size:14px;color:var(--ink-soft)"> / ${k.told_in_app}</small>` : '–', 'Confirmed they understood')}
   </div>`;
 }
 
@@ -301,16 +335,22 @@ function rowHtml(c) {
       <div style="margin-top:4px">${c.status === 'closed' || c.status === 'lost' ? 'Closed ' + when(c.closed_at) : 'Due ' + esc(c.deadline)}</div></div></li>`;
 }
 
+// Arabic messages: the doctor approves the Arabic text and reads the English copy beside it.
+const langChip = l => l === 'ar' ? '<span class="chip lang">Arabic</span>' : '';
+const englishCopy = m => m.language === 'ar' && m.body_en
+  ? `<details class="encopy" open><summary>English copy for review</summary><p>${esc(m.body_en)}</p></details>` : '';
+const bodyDir = l => l === 'ar' ? 'dir="rtl" lang="ar"' : '';
+
 function approvalsHtml(o) {
   if (!o.approvals.length) return `<div class="empty">No messages waiting for approval.</div>`;
   return `<div class="approvals">${o.approvals.map(a => `
     <div class="apc ${a.mine ? 'mine' : ''}">
       <div class="top2"><span class="pri ${a.priority}">${a.priority}</span><strong>${esc(a.patient)}</strong>
         <span class="mono" style="color:var(--ink-soft)">${esc(a.mrn)}</span>
-        ${a.drafted_by === 'gemini' ? '<span class="chip ai">Drafted by Gemini</span>' : '<span class="chip">Template</span>'}
+        ${a.drafted_by === 'gemini' ? '<span class="chip ai">Drafted by Gemini</span>' : '<span class="chip">Template</span>'}${langChip(a.language)}
         ${a.mine ? '<span class="chip booked">Your patient</span>' : `<span class="chip">${esc(a.family_doctor || '')}</span>`}</div>
       <div style="font-size:13px;color:var(--ink-soft);margin-bottom:8px">Results: ${esc(a.findings)}</div>
-      <textarea rows="5" data-body="${a.message_id}" ${isDoctor() ? '' : 'readonly'}>${esc(a.body)}</textarea>
+      <textarea rows="5" data-body="${a.message_id}" ${bodyDir(a.language)} ${isDoctor() ? '' : 'readonly'}>${esc(a.body)}</textarea>${englishCopy(a)}
       <p class="note">Automatic check: ${esc(a.check_notes || 'n/a')}</p>
       ${isDoctor() ? `<div class="btns"><button class="btn" data-approve="${a.message_id}" ${S.busy ? 'disabled' : ''}>Approve and send</button>
         <button class="btn ghost" data-case="${a.case_id}">Open case</button></div>`
@@ -318,6 +358,95 @@ function approvalsHtml(o) {
            <div class="btns"><button class="btn ghost" data-case="${a.case_id}">Open case</button></div>`}
     </div>`).join('')}</div>`;
 }
+
+// Gaps 3 and 5: the receiving side answers each referral, and a decline goes straight to the coordinator.
+const accLabel = a => ({ waiting: 'Not yet accepted', accepted: 'Accepted', declined: 'Declined' }[a] || a);
+const canAnswer = r => r.acceptance === 'waiting' && r.status !== 'cancelled' &&
+  (isCoord() || r.practitioner_id === S.me.id || (isService() && r.service_id === S.me.service_id));
+function answerBox(id, extra = '') {
+  return `<div class="refans"><input id="why${id}" placeholder="Reason, if declining (e.g. no slots before February, wrong service)" aria-label="Reason for declining">
+    <div class="btns"><button class="btn" data-accept="${id}">Accept</button><button class="btn danger" data-decline="${id}">Decline</button>${extra}</div></div>`;
+}
+function referralsHtml(o) {
+  if (!o.referrals.length) return `<div class="empty">No referrals waiting for an answer.</div>`;
+  return `<div class="approvals">${o.referrals.map(r => `
+    <div class="apc">
+      <div class="top2"><span class="pri ${r.priority}">${r.priority}</span><strong>${esc(r.patient)}</strong>
+        <span class="mono" style="color:var(--ink-soft)">${esc(r.mrn)}</span>
+        <span class="chip ${r.acceptance}">${esc(accLabel(r.acceptance))}</span>${r.in_network ? '' : '<span class="chip">Outside network</span>'}</div>
+      <div class="small">To ${esc(r.referred_to)} · sent ${when(r.referred_at)}${r.acceptance === 'waiting' ? ` · answer by ${when(r.answer_by)}` : ''} · due ${esc(r.deadline)}</div>
+      <div class="small" style="margin-top:2px">Results: ${esc(r.findings)} · Family doctor: ${esc(r.family_doctor)}</div>
+      ${r.acceptance === 'declined' ? `<div class="reason" style="margin-top:8px">Declined: ${esc(r.decline_reason)}</div>` : ''}
+      ${r.can_answer ? answerBox(r.referral_id, `<button class="btn ghost" data-case="${r.case_id}">Open case</button>`)
+        : `<div class="btns"><button class="btn ghost" data-case="${r.case_id}">Open case</button></div>`}
+    </div>`).join('')}</div>`;
+}
+
+// Gap 4: one clinician asks another about the case, and the answer stays on the case record.
+const roleName = r => ({ coordinator: 'coordinator', 'family-doctor': 'family doctor', 'service-staff': 'receiving service' }[r] || r);
+function qaHtml(q, meId) {
+  const answerForm = !q.answered_at && (q.asked_to_id || '') === meId
+    ? `<textarea id="ans${q.id}" rows="2" placeholder="Your answer"></textarea><div class="btns"><button class="btn" data-answer="${q.id}">Send answer</button></div>` : '';
+  return `<div class="msg"><div class="meta">${esc(q.asked_by)} asked ${esc(q.asked_to)} · ${when(q.asked_at)}</div><p>${esc(q.question)}</p>
+    ${q.answered_at ? `<div class="meta" style="margin-top:6px">Answer · ${when(q.answered_at)}</div><p>${esc(q.answer)}</p>` : answerForm || '<div class="small">Waiting for an answer</div>'}</div>`;
+}
+function questionsHtml(o) {
+  if (!o.questions.length) return `<div class="empty">No questions for you right now.</div>`;
+  return `<div class="approvals">${o.questions.map(q => `
+    <div class="apc">
+      <div class="top2"><span class="pri ${q.priority}">${q.priority}</span><strong>${esc(q.patient)}</strong>
+        <span class="mono" style="color:var(--ink-soft)">${esc(q.mrn)}</span>
+        <span class="chip ${q.answered_at ? 'accepted' : 'waiting'}">${q.answered_at ? 'Answered' : 'Needs your answer'}</span></div>
+      <div class="small">Results: ${esc(q.findings)} · due ${esc(q.deadline)}</div>
+      ${qaHtml({ ...q, id: q.question_id, asked_to_id: q.for_me ? S.me.id : '' }, S.me.id)}
+      <div class="btns"><button class="btn ghost" data-case="${q.case_id}">Open case</button></div>
+    </div>`).join('')}</div>`;
+}
+
+// Gap 6: the confirmatory test is its own recorded step. A P1 or P2 case can't be closed without it.
+const FINDING = { confirmed: 'Confirmed', not_confirmed: 'Not confirmed', inconclusive: 'Inconclusive, repeat needed' };
+function confirmHtml(d, open) {
+  const c = d.confirm || {};
+  if (!c.needed && !c.finding) return '';
+  const done = c.finding ? `<div class="msg"><div class="meta">${esc(c.test)} · <span class="chip ${c.finding === 'confirmed' ? 'declined' : c.finding === 'inconclusive' ? 'waiting' : 'accepted'}">${esc(FINDING[c.finding])}</span> · ${esc(c.by || '')}, ${when(c.at)}</div><p>${esc(c.result)}</p></div>` : '';
+  const canRecord = open && (isDoctor() || isService()) && ['booked', 'attended', 'escalated'].includes(d.status);
+  const form = canRecord ? `<div class="act"><label for="ctest">${c.finding ? 'Record a new result' : 'Record the result'}</label>
+      <input id="ctest" class="txt" value="${esc(c.test || c.needed || '')}" aria-label="Test">
+      <textarea id="cresult" rows="2" placeholder="What it showed, e.g. Colonoscopy: one 8 mm adenoma removed, no cancer." style="margin-top:6px"></textarea>
+      <select id="cfinding" style="margin-top:6px"><option value="confirmed">Screening finding confirmed</option><option value="not_confirmed">Not confirmed</option><option value="inconclusive">Inconclusive, needs repeating</option></select>
+      <div class="btns"><button class="btn ghost" data-confirm>Save result</button></div></div>` : '';
+  const hint = !c.finding ? `<div class="small">Needed before the case can close: ${esc(c.needed)}.${canRecord ? '' : ' It can be recorded once the patient is booked or seen.'}</div>` : '';
+  return `<div class="sec"><h3>Confirmatory test</h3>${done}${hint}${form}</div>`;
+}
+
+// Gap 7: the text nudge that went with a message. Until a gateway is connected, texts wait in the outbox.
+const textLine = t => !t ? '' : `<div class="small" style="margin-top:4px">${t.channel === 'whatsapp' ? 'WhatsApp' : 'SMS'} alert: ${
+  t.status === 'sent' ? 'sent' : t.status === 'failed' ? 'failed (' + esc(t.error || 'unknown error') + ')' : 'queued (no text gateway connected yet)'}</div>`;
+
+// Gaps 9, 10 and 11: timing per step, the funnel, why cases went to the coordinator, and patients unsure after a visit.
+function reportsHtml() {
+  const r = S.reports;
+  if (!r) return `<div class="empty">Loading…</div>`;
+  const v = x => x == null ? '–' : x, pct = x => x == null ? '–' : x + '%';
+  const unit = r.day_is === 'minute' ? ' (demo clock: 1 day = 1 minute)' : '';
+  const f = r.funnel, max = Math.max(f.needs_visit, 1);
+  const steps = [['Needed a visit', f.needs_visit], ['Told in the app', f.told], ['Said they understood', f.understood], ['Booked', f.booked],
+    ['Seen', f.seen], ['Confirmatory test recorded', f.confirmed], ['Loop closed', f.closed]];
+  return `<div class="rep">
+    <section><h3>Time to each step${unit}</h3><table><thead><tr><th>Priority</th><th class="n">Cases</th><th class="n">Told (hours)</th><th class="n">Booked (days)</th><th class="n">Closed (days)</th><th class="n">Booked in time</th><th class="n">Closed in time</th></tr></thead>
+      <tbody>${r.timing.map(t => `<tr${t.priority === 'All' ? ' style="font-weight:600"' : ''}><td>${t.priority === 'All' ? 'All' : `<span class="pri ${t.priority}">${t.priority}</span>`}</td><td class="n">${t.cases}</td><td class="n">${v(t.notify_hours)}</td><td class="n">${v(t.book_days)}</td><td class="n">${v(t.close_days)}</td><td class="n">${pct(t.booked_on_time_pct)}</td><td class="n">${pct(t.closed_on_time_pct)}</td></tr>`).join('')}</tbody></table>
+      <p class="small" style="margin:6px 0 0">Medians, counted from the moment the result arrived. "In time" means by the deadline set by the rules for that priority.</p></section>
+    <section><h3>Where patients drop out</h3><div class="fun">${steps.map(([l, n]) => `<span>${l}</span><div class="bar" style="width:${Math.round(100 * n / max)}%"></div><span class="n">${n}</span>`).join('')}</div>
+      ${f.lost ? `<p class="small" style="margin:8px 0 0">${f.lost} marked lost to follow-up.</p>` : ''}</section>
+    <section><h3>Why cases went to the coordinator</h3>${r.dropoff.length ? `<table><thead><tr><th>Reason</th><th class="n">Cases</th><th class="n">Still open</th><th class="n">Lost</th></tr></thead>
+      <tbody>${r.dropoff.map(d => `<tr><td>${esc(d.reason)}</td><td class="n">${d.cases}</td><td class="n">${d.still_open}</td><td class="n">${d.lost}</td></tr>`).join('')}</tbody></table>` : '<div class="small">None so far.</div>'}</section>
+    <section><h3>After the visit</h3><p class="small" style="margin:0 0 8px">${r.next_steps.asked ? `${r.next_steps.clear} of ${r.next_steps.asked} patients asked said they knew what to do next.` : 'No patient has answered the after-visit question yet.'}</p>
+      ${r.unsure.length ? `<ul class="rows">${r.unsure.map(c => `<li class="row" data-case="${c.case_id}"><span class="pri ${c.priority}">${c.priority}</span>
+        <div><div class="name">${esc(c.patient)} <span class="mono" style="color:var(--ink-soft)">${esc(c.mrn)}</span></div><div class="sub">Not sure what to do next · said so ${when(c.answered_at)}</div></div>
+        <div class="right"><button class="btn ghost" data-aftervisit="${c.case_id}">Called them</button></div></li>`).join('')}</ul>` : ''}</section>
+  </div>`;
+}
+async function loadReports() { try { const r = await api('reports'); if (r.ok) { S.reports = r.reports; render(); } } catch (e) {} }
 
 function dataCheckHtml(o) {
   if (!o.data_check.length) return `<div class="empty">No results waiting for a data check.</div>`;
@@ -334,8 +463,8 @@ const LABELS = {
   'reminder.sent': 'Reminder sent', 'case.escalated': 'Handed to the coordinator', 'alert.queued': 'Coordinator alert queued',
   'alert.sent': 'Coordinator emailed', 'alert.failed': 'Coordinator email failed', 'appointment.booked': 'Appointment booked',
   'appointment.attended': 'Patient attended', 'appointment.missed': 'Patient missed the appointment', 'case.closed': 'Loop closed',
-  'case.lost': 'Marked lost to follow-up', 'consent.given': 'Patient agreed to app messages', 'consent.declined': 'Patient declined app messages',
-  'patient.asked_for_help': 'Patient asked for help', 'patient.reported_attended': 'Patient says they attended', 'team.note': 'Note',
+  'case.lost': 'Marked lost to follow-up', 'consent.given': 'Patient agreed to app messages', 'patient.understood': 'Patient confirmed they understood', 'patient.language_changed': 'Patient changed their language', 'consent.declined': 'Patient declined app messages',
+  'patient.asked_for_help': 'Patient asked for help', 'referral.accepted': 'Referral accepted', 'question.asked': 'Question asked', 'patient.next_steps': 'Patient answered the after-visit question', 'team.next_steps_followed_up': 'Followed up after the visit', 'text.sent': 'Text alert sent', 'text.failed': 'Text alert failed', 'patient.texts_changed': 'Patient changed text alerts', 'confirmatory.recorded': 'Confirmatory test recorded', 'question.answered': 'Question answered', 'referral.declined': 'Referral declined', 'patient.reported_attended': 'Patient says they attended', 'team.note': 'Note',
 };
 function tlItem(t) {
   const d = t.detail || {};
@@ -345,11 +474,18 @@ function tlItem(t) {
   if (t.action === 'message.approved' && d.edited) extra = 'with edits';
   if (t.action === 'reminder.sent') extra = d.type === 'appointment' ? 'appointment tomorrow' : `number ${d.number}`;
   if (t.action === 'case.escalated') extra = d.reason;
+  if (t.action === 'referral.declined') extra = `${d.to}: ${d.reason}`;
+  if (t.action === 'referral.accepted') extra = d.to;
+  if (t.action === 'question.asked') extra = `to ${d.to}: "${d.question}"`;
+  if (t.action === 'question.answered') extra = `"${d.answer}"`;
+  if (t.action === 'patient.next_steps') extra = d.clear ? 'knows what to do next' : 'not sure what to do next';
+  if (t.action === 'confirmatory.recorded') extra = `${d.test}, ${(FINDING[d.finding] || d.finding).toLowerCase()}`;
+  if (t.action === 'referral.created' && d.again) extra = `sent again to ${(d.referrals || [])[0]?.to || ''}`;
   if (t.action === 'appointment.booked') extra = when(d.appointment_at);
   if (t.action === 'case.closed' || t.action === 'case.lost') extra = d.outcome || d.reason || '';
   if (t.action === 'team.note' || t.action === 'patient.asked_for_help') extra = d.note ? `"${d.note}"` : '';
   const cls = /escalated|missed|lost|failed|declined|help/.test(t.action) ? 'bad' : t.action === 'message.drafted' && d.drafted_by === 'gemini' ? 'ai'
-    : /^(dr-|coord-|patient:)/.test(t.actor) || t.actor.startsWith('Dr ') || t.actor === 'Layla Demo' ? 'human' : '';
+    : /^(dr-|coord-|staff-|patient:)/.test(t.actor) || / desk \(Demo\)$/.test(t.actor) || t.actor.startsWith('Dr ') || t.actor === 'Layla Demo' ? 'human' : '';
   const actor = t.actor.startsWith('workflow:') ? 'CareLoop ' + t.actor.split(':')[1] : t.actor.startsWith('patient:') ? 'Patient' : t.actor;
   return `<li class="${cls}"><time>${when(t.at)}</time>${esc(LABELS[t.action] || t.action)}${extra ? ': ' + esc(extra) : ''} <span class="by">· ${esc(actor)}</span></li>`;
 }
@@ -392,31 +528,43 @@ function detailHtml() {
         <div><dt>Record</dt><dd class="mono">${esc(d.mrn)}</dd></div><div><dt>Age, sex</dt><dd>${esc(d.age)}, ${esc(d.sex)}</dd></div>
         <div><dt>Family doctor</dt><dd>${esc(d.family_doctor)}</dd></div><div><dt>Clinic</dt><dd>${esc(d.clinic)}</dd></div>
         <div><dt>Phone</dt><dd>${esc(d.contact.phone || 'None on file')}</dd></div><div><dt>App messages</dt><dd>${d.contact.consent === 'rejected' ? 'Declined' : 'Agreed'}</dd></div>
-        <div><dt>Plan</dt><dd>${esc(d.plan)}</dd></div><div><dt>Deadline</dt><dd>${esc(d.deadline)}${d.overdue ? ' <span class="chip overdue">past</span>' : ''}</dd></div>
+        <div><dt>Plan</dt><dd>${esc(d.plan)}</dd></div><div><dt>Language</dt><dd>${d.contact.language === 'ar' ? 'Arabic' : 'English'}</dd></div><div><dt>Text alerts</dt><dd>${({ sms: 'SMS', whatsapp: 'WhatsApp', none: 'Off' })[d.contact.texts] || 'SMS'}</dd></div><div><dt>Understood</dt><dd>${d.understood_at ? 'Yes, ' + when(d.understood_at) : 'Not yet confirmed'}</dd></div><div><dt>Deadline</dt><dd>${esc(d.deadline)}${d.overdue ? ' <span class="chip overdue">past</span>' : ''}</dd></div>
       </dl>
       ${d.status === 'escalated' && d.escalation_reason ? `<div class="reason">${esc(d.escalation_reason)}</div>` : ''}
       ${d.outcome ? `<div class="reason" style="background:var(--teal-wash);color:var(--teal)">Outcome: ${esc(d.outcome)}</div>` : ''}
     </div>
     <div class="sec"><h3>Findings</h3>${(d.findings_list || []).map(f => `<div class="find"><span class="pri ${f.priority}">${f.priority}</span>${esc(f.value)} <span class="mono" style="color:var(--ink-soft)">${esc(f.rule_code)}</span></div>`).join('')}</div>
-    <div class="sec"><h3>Referral</h3>${(d.referrals || []).length ? d.referrals.map(r => `<div style="margin-bottom:6px"><strong>${esc(r.to)}</strong>, ${esc(r.mode)} <span class="chip ${r.status}">${esc(r.status)}</span>
-      ${r.appointment_at ? `<div style="font-size:13px">Appointment ${when(r.appointment_at)}</div>` : ''}<div style="font-size:12.5px;color:var(--ink-soft)">${esc(r.reason)}${r.in_network ? '' : ' · outside network'}</div></div>`).join('') : '<span style="color:var(--ink-soft)">No referral needed (advice only)</span>'}</div>
+    <div class="sec"><h3>Referral</h3>${(d.referrals || []).length ? d.referrals.map(r => `<div style="margin-bottom:10px"><strong>${esc(r.to)}</strong>, ${esc(r.mode)} <span class="chip ${r.status}">${esc(r.status)}</span>
+      <span class="chip ${r.acceptance}">${esc(accLabel(r.acceptance))}</span>
+      ${r.appointment_at ? `<div style="font-size:13px">Appointment ${when(r.appointment_at)}${r.video_url && /^https:\/\//.test(r.video_url) ? ` · <a href="${esc(r.video_url)}" target="_blank" rel="noopener">Video link</a>` : ''}</div>` : ''}<div class="small">${esc(r.reason)}${r.in_network ? '' : ' · outside network'}</div>
+      ${r.responded_at ? `<div class="small">${r.acceptance === 'declined' ? 'Declined' : 'Accepted'} by ${esc(r.responded_by)}, ${when(r.responded_at)}${r.decline_reason ? ': ' + esc(r.decline_reason) : ''}</div>` : ''}
+      ${open && canAnswer(r) ? answerBox(r.id) : ''}</div>`).join('') : '<span style="color:var(--ink-soft)">No referral needed (advice only)</span>'}
+      ${open && isCoord() && (d.refer_options || []).length && !(d.referrals || []).some(r => r.service_id && r.acceptance !== 'declined' && r.status !== 'cancelled') ? `<div class="act"><label for="again">Send the referral somewhere else</label>
+        <select id="again">${d.refer_options.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.in_network ? '' : ' (outside network)'}</option>`).join('')}</select>
+        <div class="btns"><button class="btn" data-again>Refer again</button></div></div>` : ''}</div>
+    ${confirmHtml(d, open)}
+    <div class="sec"><h3>Questions between the care team</h3>${(d.questions || []).map(q => qaHtml(q, S.me.id)).join('') || '<div class="small">None yet</div>'}
+      ${open ? (() => { const opts = (d.ask_options || []).filter(x => x.id !== S.me.id); return opts.length ? `<div class="act"><label for="askto">Ask someone about this case</label>
+        <select id="askto">${opts.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${roleName(x.role)})</option>`).join('')}</select>
+        <textarea id="askq" rows="2" placeholder="e.g. Can you see her before the 20th? She travels after that." style="margin-top:6px"></textarea>
+        <div class="btns"><button class="btn ghost" data-ask>Ask</button></div></div>` : ''; })() : ''}</div>
     <div class="sec"><h3>Messages</h3>${(d.messages || []).length ? d.messages.slice().reverse().map(m => `<div class="msg"><div class="meta">
-      <span class="chip">${esc(m.kind)}</span>${m.drafted_by === 'gemini' ? '<span class="chip ai">Gemini</span>' : '<span class="chip">Template</span>'}
+      <span class="chip">${esc(m.kind)}</span>${m.drafted_by === 'gemini' ? '<span class="chip ai">Gemini</span>' : '<span class="chip">Template</span>'}${langChip(m.language)}
       <span class="chip ${m.status === 'sent' ? 'booked' : 'notified'}">${esc(m.status)}</span>${m.approved_by ? `approved by ${esc(m.approved_by)}` : ''} ${m.sent_at ? '· ' + when(m.sent_at) : ''}</div>
-      <p>${esc(m.body)}</p></div>`).join('') : '<span style="color:var(--ink-soft)">Nothing yet</span>'}</div>
+      <p ${bodyDir(m.language)}>${esc(m.body)}</p>${englishCopy(m)}${textLine(m.text)}</div>`).join('') : '<span style="color:var(--ink-soft)">Nothing yet</span>'}</div>
     ${open ? `<div class="sec"><h3>Actions</h3>
-      ${drafts.length ? (isDoctor() ? `<div class="act"><label>Approve the patient message</label><textarea rows="4" data-body="${drafts[0].id}">${esc(drafts[0].body)}</textarea>
+      ${drafts.length ? (isDoctor() ? `<div class="act"><label>Approve the patient message</label><textarea rows="4" data-body="${drafts[0].id}" ${bodyDir(drafts[0].language)}>${esc(drafts[0].body)}</textarea>${englishCopy(drafts[0])}
           <div class="btns"><button class="btn" data-approve="${drafts[0].id}">Approve and send</button></div></div>`
-          : `<div class="act lock">The patient message is waiting for a family doctor to approve it.</div>`) : (waitingNote(d, booked) ? `<div class="act lock">${esc(waitingNote(d, booked))}</div>` : '')}
+          : isService() ? '' : `<div class="act lock">The patient message is waiting for a family doctor to approve it.</div>`) : (waitingNote(d, booked) ? `<div class="act lock">${esc(waitingNote(d, booked))}</div>` : '')}
       ${!booked ? `<div class="act"><label for="appt">Book on the patient's behalf (Abu Dhabi time)</label><input id="appt" type="datetime-local">
           <div class="btns"><button class="btn ghost" data-book>Book appointment</button></div></div>` : ''}
       ${booked ? `<div class="act"><label>Did the patient attend?</label><div class="btns"><button class="btn ghost" data-attend="yes">Attended</button><button class="btn danger" data-attend="no">Missed</button></div></div>` : ''}
       <div class="act"><label for="note">Add a note</label><textarea id="note" rows="2" placeholder="e.g. Called, no answer. Trying again tomorrow."></textarea>
         <div class="btns"><button class="btn ghost" data-note>Save note</button></div></div>
-      <div class="act"><label for="outcome">Close the loop</label><textarea id="outcome" rows="2" placeholder="What was done, e.g. Seen, diagnosis confirmed, treatment started."></textarea>
+      ${isService() ? '' : `<div class="act"><label for="outcome">Close the loop</label><textarea id="outcome" rows="2" placeholder="What was done, e.g. Seen, diagnosis confirmed, treatment started."></textarea>
         <div class="btns">${isDoctor() ? '<button class="btn" data-outcome="closed">Record outcome and close</button>' : ''}
         <button class="btn danger" data-outcome="lost">Mark lost to follow-up</button></div>
-        ${isDoctor() ? '' : '<div class="lock" style="margin-top:8px">Only a family doctor can record the clinical outcome.</div>'}</div>
+        ${isDoctor() ? '' : '<div class="lock" style="margin-top:8px">Only a family doctor can record the clinical outcome.</div>'}</div>`}
     </div>` : ''}
     <div class="sec" style="border-bottom:0"><h3>Timeline</h3><ul class="tl">${(d.timeline || []).map(tlItem).join('')}</ul></div>
   </div>`;
@@ -424,23 +572,26 @@ function detailHtml() {
 
 function mainView() {
   const o = S.ov;
-  const navBtns = VIEWS.filter(v => v[0] !== 'data' || !isDoctor()).map(([k, label, count, hot], i) => {
+  const navBtns = VIEWS.filter(v => !(v[0] === 'data' && !isCoord()) && !(v[0] === 'approvals' && isService())).map(([k, label, count, hot]) => {
     const n = count(o);
-    return (i === 4 ? '<hr>' : '') + `<button class="${S.view === k ? 'on' : ''}" data-view="${k}">${label}<span class="count ${hot && n ? 'hot' : ''}">${n}</span></button>`;
+    return (k === 'open' ? '<hr>' : '') + `<button class="${S.view === k ? 'on' : ''}" data-view="${k}">${label}<span class="count ${hot && n ? 'hot' : ''}">${n}</span></button>`;
   }).join('');
   let list;
   const q = (S.q || '').trim();
   if (q) { const l = searchResults(o, q); list = l.length ? `<ul class="rows">${l.map(rowHtml).join('')}</ul>` : `<div class="empty">No patient matches "${esc(q)}".</div>`; }
   else if (S.view === 'approvals') list = approvalsHtml(o);
   else if (S.view === 'data') list = dataCheckHtml(o);
+  else if (S.view === 'referrals') list = referralsHtml(o);
+  else if (S.view === 'questions') list = questionsHtml(o);
+  else if (S.view === 'reports') list = reportsHtml();
   else { const l = listFor(S.view, o); list = l.length ? `<ul class="rows">${l.map(rowHtml).join('')}</ul>` : `<div class="empty">Nothing here right now.</div>`; }
   const title = q ? 'Search' : VIEWS.find(v => v[0] === S.view)[1];
   const sub = { approvals: 'Drafts wait here until a family doctor approves them', urgent: 'Same-day action needed', escalated: 'Patients the system could not move on its own',
-    overdue: 'Deadline has passed', open: isDoctor() ? 'Your patients still in the loop' : 'Every case still in the loop', closed: isDoctor() ? 'Your patients, most recent 30' : 'Most recent 30', data: 'Results the rules refused to guess about' }[S.view];
+    overdue: 'Deadline has passed', reports: 'How fast the loop closes, and where patients drop out', questions: 'Questions for you, and answers to yours from the last week', referrals: isService() ? 'Referrals sent to your service' : 'Referrals the receiving side has not accepted yet, or turned down', open: isDoctor() ? 'Your patients still in the loop' : 'Every case still in the loop', closed: isDoctor() ? 'Your patients, most recent 30' : 'Most recent 30', data: 'Results the rules refused to guess about' }[S.view];
   const subLine = q ? 'Open cases, plus the most recent 30 closed, matching the name or record number' : sub;
   return `<div class="top"><div class="brand">${LOGO}CareLoop <small>Care team</small></div><div class="spacer"></div>
       ${o.demo_mode ? '<span class="badge-demo">DEMO CLOCK: 1 DAY = 1 MIN</span>' : ''}
-      <div class="who"><strong>${esc(o.me.name)}</strong>${o.me.role === 'coordinator' ? 'Screening coordinator' : 'Family doctor'}</div>
+      <div class="who"><strong>${esc(o.me.name)}</strong>${o.me.role === 'coordinator' ? 'Screening coordinator' : o.me.role === 'service-staff' ? esc(o.me.service || 'Receiving service') : 'Family doctor'}</div>
       ${THEME.button()}<button class="iconbtn" data-refresh>Refresh</button><button class="iconbtn" data-logout>Sign out</button></div>
     ${kpisHtml(o.kpis)}
     <div class="main"><nav class="nav"><input id="q" class="search" type="search" placeholder="Search name or CL number" aria-label="Search patients by name or record number" autocomplete="off" value="${esc(S.q || '')}">${navBtns}</nav>
@@ -476,16 +627,32 @@ $.addEventListener('input', e => {
 $.addEventListener('click', e => {
   const t = e.target.closest('button, .row, [data-case]');
   if (!t) return;
-  if (t.dataset.view) { S.view = t.dataset.view; S.q = ''; render(); return; }
+  if (t.dataset.aftervisit) { act('after_visit_done', { case_id: Number(t.dataset.aftervisit) }, 'Marked as followed up.').then(loadReports); return; }
+  if (t.dataset.view) { S.view = t.dataset.view; S.q = ''; if (S.view === 'reports') { S.reports = null; loadReports(); } render(); return; }
   if (t.dataset.case && !t.dataset.approve) { openCase(Number(t.dataset.case)); return; }
   if (t.hasAttribute('data-close')) { S.sel = null; S.detail = null; render(); return; }
-  if (t.hasAttribute('data-refresh')) { loadOverview(); if (S.sel) openCase(S.sel); return; }
+  if (t.hasAttribute('data-refresh')) { loadOverview(); if (S.sel) openCase(S.sel); if (S.view === 'reports') loadReports(); return; }
   if (t.hasAttribute('data-logout')) { Object.assign(S, { me: null, pin: '', staffId: '', ov: null, sel: null, detail: null, view: 'approvals', q: '' }); render(); return; }
   if (t.dataset.approve) {
     const box = document.querySelector(`[data-body="${t.dataset.approve}"]`);
     act('approve', { message_id: Number(t.dataset.approve), body: box ? box.value : null }, 'Approved. It goes to the patient on the next run.'); return;
   }
+  if (t.dataset.accept) { act('referral_respond', { referral_id: Number(t.dataset.accept), accept: true }, 'Referral accepted.'); return; }
+  if (t.dataset.decline) {
+    const why = (document.getElementById('why' + t.dataset.decline) || {}).value || '';
+    if (!why.trim()) return toast('Say why you are declining, so the coordinator knows what to do next.', true);
+    act('referral_respond', { referral_id: Number(t.dataset.decline), accept: false, reason: why }, 'Referral declined. The coordinator has it now.'); return;
+  }
+  if (t.dataset.answer) {
+    const box = document.getElementById('ans' + t.dataset.answer);
+    act('answer', { question_id: Number(t.dataset.answer), answer: box ? box.value : '' }, 'Answer sent.'); return;
+  }
   const id = S.sel;
+  if (t.hasAttribute('data-confirm')) {
+    act('confirm', { case_id: id, test: document.getElementById('ctest').value, result: document.getElementById('cresult').value, finding: document.getElementById('cfinding').value }, 'Confirmatory result saved.'); return;
+  }
+  if (t.hasAttribute('data-ask')) { act('ask', { case_id: id, to: document.getElementById('askto').value, question: document.getElementById('askq').value }, 'Question sent.'); return; }
+  if (t.hasAttribute('data-again')) { act('refer_again', { case_id: id, service_id: document.getElementById('again').value }, 'Referral sent. The new service needs to accept it.'); return; }
   if (t.hasAttribute('data-book')) {
     const v = document.getElementById('appt').value; if (!v) return toast('Pick a date and time first.', true);
     act('book', { case_id: id, appointment_at: v + ':00+04:00' }, 'Appointment booked.'); return;

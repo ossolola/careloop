@@ -77,6 +77,8 @@ def patient_row(bundle):
         "clinic_id": p["managingOrganization"]["reference"].split("/")[1],
         "gp_id": p["generalPractitioner"][0]["reference"].split("/")[1],
         "consent_status": con["status"],
+        "language": "ar" if any(c.get("language", {}).get("coding", [{}])[0].get("code") == "ar"
+                                for c in p.get("communication", [])) else "en",
         "fhir": bundle,
     }
 

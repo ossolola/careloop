@@ -1,4 +1,6 @@
-# Flagging rules (draft v0.1, 3 Nov)
+# Flagging rules (draft v0.3, Dec 2026)
+
+Changes since v0.1: v0.2 added the proposed rules near the end of this file. v0.3 adds a low blood pressure rule, so benchmark case TC44 is no longer a known gap.
 
 Status: draft. Every threshold and timeframe needs a clinician to check it before it's treated as final.
 
@@ -34,6 +36,7 @@ Missing contact details do **not** stop a case. It continues and gets flagged fo
 | SBP 140 to 179, or DBP 90 to 119 (stage 2) | P2 | Within 4 weeks | Guideline | 2025 AHA/ACC categories (unchanged from 2017). 2017 guideline advises evaluation within 1 month for stage 2. |
 | SBP 130 to 139, or DBP 80 to 89 (stage 1) | P3 | Within 3 months | Guideline | 2025 AHA/ACC: lifestyle first, reassess at 3 to 6 months |
 | SBP 120 to 129 and DBP under 80 (elevated) | P4 | Next screening | Guideline | 2025 AHA/ACC categories |
+| SBP under 90 (low), added in v0.3 | P3 | Within 4 weeks | **CareLoop default** | No screening guideline sets a follow-up time for low blood pressure. Flagged so a clinician can ask about dizziness, fainting and medicines. Needs clinician sign-off. |
 
 Note: the guideline says a diagnosis needs confirming with home or ambulatory readings. CareLoop flags on the screening reading and the referral asks for confirmation.
 
@@ -94,7 +97,7 @@ Gap: the standard says HPV-positive results follow Appendix 1, but Appendix 1 is
 
 Results must reach the patient within 15 working days (DoH breast standard, s.3.7.1).
 
-## Proposed rules (in code as v0.2, awaiting clinician review)
+## Proposed rules (in code since v0.2 or v0.3, awaiting clinician review)
 
 These came out of writing the test cases. They're implemented so the benchmark runs end to end, and each one is marked PROPOSED in `workflows/flagging.js`.
 
@@ -105,7 +108,7 @@ These came out of writing the test cases. They're implemented so the benchmark r
 | Cervical or mammogram result on a record that isn't female | Hard stop, INCONSISTENT | TC42 |
 | Same result sent twice | Second copy ignored (unique message ID in the database) | TC43 |
 | Random glucose 11.1 to 16.6 mmol/L | P2, in-person within 28 days (ADA uses random 11.1+ with symptoms) | TC56 |
-| Very low BP (e.g. 84/52) | No rule yet, no flag. Ask clinician | TC44 |
+| Low BP, SBP under 90 (e.g. 84/52) | P3, within 4 weeks (added in v0.3; before that, no flag) | TC44, plus TC57 and TC58 at the line |
 
 ## Deadlines used in code
 

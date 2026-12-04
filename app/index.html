@@ -7,7 +7,7 @@
 <title>CareLoop</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --sand: #f6f1e7;
@@ -87,7 +87,7 @@ input:focus, textarea:focus { border-color: var(--teal-mid); }
 .next { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
 .next .icon { width: 44px; height: 44px; border-radius: 12px; background: var(--teal-wash); display: grid; place-items: center; color: var(--teal); }
 .next strong { display: block; font-size: 17px; }
-.next span { color: var(--ink-soft); font-size: 14px; }
+.next span { display: block; color: var(--ink-soft); font-size: 14px; }
 .deadline { display: inline-block; margin-top: 10px; background: var(--amber-wash); color: var(--amber); font-weight: 600; font-size: 13px; padding: 5px 10px; border-radius: 99px; }
 .steps { list-style: none; padding: 0; margin: 4px 0 0; position: relative; }
 .steps li { position: relative; padding: 0 0 16px 30px; color: var(--ink-soft); font-size: 15px; }
@@ -117,6 +117,26 @@ input:focus, textarea:focus { border-color: var(--teal-mid); }
 .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; margin: 60px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .foot { font-size: 12px; color: var(--ink-soft); text-align: center; margin-top: 24px; }
+/* Arabic: right to left, an Arabic face, and no letter-spacing (it breaks joined letters) */
+:lang(ar), [dir="rtl"] body { font-family: "IBM Plex Sans Arabic", "Hanken Grotesk", system-ui, sans-serif; }
+[dir="rtl"] h1, [dir="rtl"] h2 { font-family: "IBM Plex Sans Arabic", Fraunces, serif; font-weight: 600; letter-spacing: 0; }
+[dir="rtl"] .eyebrow, [dir="rtl"] .day { letter-spacing: 0; text-transform: none; font-size: 13px; }
+[dir="rtl"] .brand { font-family: Fraunces, serif; }
+[dir="rtl"] .steps li { padding: 0 30px 16px 0; }
+[dir="rtl"] .steps li:last-child { padding-bottom: 0; }
+[dir="rtl"] .steps li::before { left: auto; right: 6px; }
+[dir="rtl"] .steps li:not(:last-child)::after { left: auto; right: 11px; }
+.langbtn { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 14px "IBM Plex Sans Arabic", "Hanken Grotesk", sans-serif; cursor: pointer; }
+.langbtn:hover { background: var(--sand-deep); }
+.msgbody { display: block; }
+.clear { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+.clear p { margin: 0; font-weight: 600; }
+.clear .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.seg .btn { padding: 10px 6px; font-size: 14px; }
+.seg .btn[aria-pressed="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+.clear .btn { margin-top: 10px; padding: 12px 10px; font-size: 15px; }
+.otherlang { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); }
 .shell[data-anim="0"] .card, .shell[data-anim="0"] .banner { animation: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -166,9 +186,118 @@ const ICONS = {
 };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtWhen = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
-const fmtDay = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dubai' });
-const fmtTime = iso => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
+
+// ---- Language: English or Arabic. Once signed in, the patient's record decides; before that, this browser does.
+const TEXT = {
+  en: {
+    signOut: 'Sign out', switchTo: 'العربية', switchLabel: 'عرض التطبيق بالعربية',
+    loginTitle: 'Your screening follow-up', loginLede: 'See your results, book your appointment and get help, all in one place.',
+    mrn: 'Record number', dob: 'Date of birth', checking: 'Checking…', continue: 'Continue',
+    loginHint: 'Demo only. In a real rollout you would sign in with UAE PASS through the Sahatna app. Try <code>CL-0032</code> with <code>29 Aug 1981</code>, or <code>CL-0025</code> with <code>27 Dec 2002</code> for Arabic.',
+    testData: 'Test data only. No real patients.',
+    hello: n => `Hello${n ? ', ' + n : ''}`,
+    consentLede: 'Before we show you anything, we need your permission.', yourChoice: 'Your choice',
+    consentQ: 'Can we contact you here about your screening results?',
+    consentYesText: 'If you say yes, your care team can send you your results, help you book a follow-up and remind you if it gets missed.',
+    consentNoText: 'If you say no, nothing changes about your care. A member of the care team will contact you by phone or at your clinic instead.',
+    consentPrivacy: 'Only your care team can see your results. You can change your mind at any time.',
+    consentYes: 'Yes, contact me here', consentNo: 'No, contact me another way',
+    steps: { received: 'Results received', reviewed: 'Checked by your doctor', booked: 'Appointment booked', seen: 'Seen by your doctor', done: 'Follow-up complete' },
+    modeVideo: 'Video consultation', modePhone: 'Phone call from your care team', modeVisit: 'In-person appointment',
+    booked: t => `Booked: ${t}`, bookBy: d => `Please book by ${d}`, yourNextStep: 'Your next step',
+    bookTitle: 'Book your appointment', pickTime: 'Pick a time that works for you', demoSlot: 'Demo slot (a couple of minutes from now)',
+    booking: 'Booking…', chooseTime: 'Choose a time', bookAt: (day, time) => `Book ${day} at ${time}`,
+    noFollowUp: 'You have no follow-up to do right now. We will let you know here if anything from your screening needs attention.',
+    declinedBanner: 'You chose not to get messages here. Your care team will contact you by phone or at your clinic.',
+    contactHereInstead: 'Contact me here instead',
+    completeBanner: 'Your follow-up is complete.', whatRecorded: 'What your doctor recorded', progress: 'Progress',
+    urgentBanner: 'This result needs attention today. If you have chest pain, a severe headache, trouble breathing or feel very unwell, call 998 now.',
+    escalatedBanner: 'A member of your care team will contact you soon to help with this.',
+    arrived: 'Your screening results have arrived.', inReview: 'In review', doctorChecking: 'Your doctor is checking your results',
+    doctorCheckingText: 'We will show you what they mean and what to do next as soon as your doctor has looked at them. You do not need to do anything yet.',
+    yourResults: 'Your results', checkedBy: w => `Checked by your doctor · ${w}`,
+    afterAppt: 'After your appointment', didYouGo: 'Did you go to your appointment?', yesWent: 'Yes, I went',
+    updates: 'Updates', needHelp: 'I need help',
+    clearQ: 'Is it clear what you need to do next?', understoodBtn: 'Yes, I understand', haveQuestion: 'I have a question',
+    understoodNote: w => `You confirmed you understand · ${w}`,
+    nextTitle: 'After your visit', nextQ: 'Do you know what to do next?', nextYes: 'Yes, I know', nextNo: 'I\'m not sure',
+    nextThanks: 'Thanks. Glad it is clear.', nextHelp: 'Thanks for telling us. Someone from your clinic will call you to go through it.',
+    joinVideo: 'Join the video call', joinVideoHint: 'Open this at your appointment time. Your doctor joins from their side.',
+    textsTitle: 'Text alerts', textsText: 'We send a short text when there is a new message here. It never includes your results.',
+    textsSms: 'SMS', textsWa: 'WhatsApp', textsOff: 'Off',
+    helpTitle: 'How can we help?', helpText: 'Tell us what is getting in the way, for example time off work, transport or cost. Someone from your care team will call you.',
+    optional: 'Optional', callMe: 'Ask someone to call me', cancel: 'Cancel',
+    otherLanguage: 'This message was written in English.',
+    errors: {
+      not_found: 'We could not find you with those details. Check your record number and date of birth.',
+      wrong_case: 'That follow-up does not belong to this record.', cannot_book: 'This follow-up cannot be booked right now.',
+      slot_gone: 'That time is no longer available. Please pick another.', network: 'We could not reach CareLoop. Check your connection and try again.',
+      unknown: 'Something went wrong. Please try again.',
+    },
+  },
+  ar: {
+    signOut: 'تسجيل الخروج', switchTo: 'English', switchLabel: 'Show the app in English',
+    loginTitle: 'متابعة نتائج فحصك', loginLede: 'اطّلع على نتائجك واحجز موعدك واطلب المساعدة، كل ذلك في مكان واحد.',
+    mrn: 'رقم الملف الطبي', dob: 'تاريخ الميلاد', checking: 'جارٍ التحقق…', continue: 'متابعة',
+    loginHint: 'نسخة تجريبية فقط. عند التطبيق الفعلي ستسجّل الدخول باستخدام الهوية الرقمية (UAE PASS) عبر تطبيق صحتنا. جرّب <code dir="ltr">CL-0025</code> مع <code dir="ltr">27 Dec 2002</code>.',
+    testData: 'بيانات تجريبية فقط، ولا يوجد مرضى حقيقيون.',
+    hello: n => `مرحبًا${n ? ' ' + n : ''}`,
+    consentLede: 'قبل أن نعرض عليك أي شيء، نحتاج إلى موافقتك.', yourChoice: 'القرار لك',
+    consentQ: 'هل نتواصل معك هنا بخصوص نتائج فحصك؟',
+    consentYesText: 'إذا وافقت، يمكن لفريق الرعاية أن يرسل إليك نتائجك ويساعدك على حجز موعد المتابعة ويذكّرك إذا فاتك.',
+    consentNoText: 'إذا رفضت، فلن يتغير شيء في رعايتك. سيتواصل معك أحد أفراد فريق الرعاية هاتفيًا أو في عيادتك بدلًا من ذلك.',
+    consentPrivacy: 'لا يطّلع على نتائجك إلا فريق الرعاية الخاص بك، ويمكنك تغيير رأيك في أي وقت.',
+    consentYes: 'نعم، تواصلوا معي هنا', consentNo: 'لا، تواصلوا معي بطريقة أخرى',
+    steps: { received: 'وصلت النتائج', reviewed: 'راجعها طبيبك', booked: 'تم حجز الموعد', seen: 'قابلت طبيبك', done: 'اكتملت المتابعة' },
+    modeVideo: 'استشارة عبر الفيديو', modePhone: 'مكالمة هاتفية من فريق الرعاية', modeVisit: 'موعد حضوري',
+    booked: t => `تم الحجز: ${t}`, bookBy: d => `يُرجى الحجز قبل ${d}`, yourNextStep: 'خطوتك التالية',
+    bookTitle: 'احجز موعدك', pickTime: 'اختر الوقت المناسب لك', demoSlot: 'موعد تجريبي (بعد دقيقتين تقريبًا)',
+    booking: 'جارٍ الحجز…', chooseTime: 'اختر وقتًا', bookAt: (day, time) => `احجز يوم ${day} الساعة ${time}`,
+    noFollowUp: 'لا توجد متابعة مطلوبة منك الآن. سنخبرك هنا إذا احتاج أي شيء من فحصك إلى اهتمام.',
+    declinedBanner: 'اخترت ألّا تصلك رسائل هنا. سيتواصل معك فريق الرعاية هاتفيًا أو في عيادتك.',
+    contactHereInstead: 'تواصلوا معي هنا بدلًا من ذلك',
+    completeBanner: 'اكتملت متابعتك.', whatRecorded: 'ما سجّله طبيبك', progress: 'سير المتابعة',
+    urgentBanner: 'هذه النتيجة تحتاج إلى اهتمام اليوم. إذا شعرت بألم في الصدر أو صداع شديد أو صعوبة في التنفس أو بتوعّك شديد، فاتصل بالرقم 998 فورًا.',
+    escalatedBanner: 'سيتواصل معك أحد أفراد فريق الرعاية قريبًا لمساعدتك في ذلك.',
+    arrived: 'وصلت نتائج فحصك.', inReview: 'قيد المراجعة', doctorChecking: 'طبيبك يراجع نتائجك',
+    doctorCheckingText: 'سنوضّح لك ما تعنيه النتائج وما عليك فعله بعد ذلك فور أن يراجعها طبيبك. لا تحتاج إلى فعل أي شيء الآن.',
+    yourResults: 'نتائجك', checkedBy: w => `راجعها طبيبك · ${w}`,
+    afterAppt: 'بعد موعدك', didYouGo: 'هل حضرت موعدك؟', yesWent: 'نعم، حضرت',
+    updates: 'المستجدات', needHelp: 'أحتاج إلى مساعدة',
+    clearQ: 'هل اتضح لك ما عليك فعله بعد ذلك؟', understoodBtn: 'نعم، فهمت', haveQuestion: 'لديّ سؤال',
+    understoodNote: w => `أكّدت أنك فهمت · ${w}`,
+    nextTitle: 'بعد زيارتك', nextQ: 'هل تعرف ما الذي عليك فعله بعد ذلك؟', nextYes: 'نعم، أعرف', nextNo: 'لست متأكدًا',
+    nextThanks: 'شكرًا. يسعدنا أن الأمور واضحة.', nextHelp: 'شكرًا لإخبارنا. سيتصل بك أحد من عيادتك لشرح الخطوات.',
+    joinVideo: 'انضم إلى مكالمة الفيديو', joinVideoHint: 'افتح الرابط في موعدك. سينضم طبيبك من جهته.',
+    textsTitle: 'تنبيهات الرسائل النصية', textsText: 'نرسل رسالة نصية قصيرة عند وصول رسالة جديدة هنا. لا تتضمن نتائجك أبدًا.',
+    textsSms: 'رسالة نصية', textsWa: 'واتساب', textsOff: 'إيقاف',
+    helpTitle: 'كيف يمكننا مساعدتك؟', helpText: 'أخبرنا بما يمنعك، مثل صعوبة أخذ إجازة من العمل أو المواصلات أو التكلفة، وسيتصل بك أحد أفراد فريق الرعاية.',
+    optional: 'اختياري', callMe: 'اطلب أن يتصل بي أحد', cancel: 'إلغاء',
+    otherLanguage: 'كُتبت هذه الرسالة بالإنجليزية قبل أن تختار العربية.',
+    errors: {
+      not_found: 'لم نتمكن من العثور عليك بهذه البيانات. تحقّق من رقم الملف الطبي وتاريخ الميلاد.',
+      wrong_case: 'هذه المتابعة لا تخص هذا الملف.', cannot_book: 'لا يمكن حجز هذه المتابعة الآن.',
+      slot_gone: 'لم يعد هذا الوقت متاحًا. يُرجى اختيار وقت آخر.', network: 'تعذّر الاتصال بـ CareLoop. تحقّق من اتصالك وحاول مرة أخرى.',
+      unknown: 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.',
+    },
+  },
+};
+let lang = 'en';
+try { if (localStorage.getItem('careloop-lang') === 'ar') lang = 'ar'; } catch (e) {}
+const T = () => TEXT[lang];
+function setLang(l) {
+  lang = l === 'ar' ? 'ar' : 'en';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  try { localStorage.setItem('careloop-lang', lang); } catch (e) {}
+}
+setLang(lang);
+const LOCALE = () => lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB';   // Arabic text with Western digits, as used across the UAE
+const fmtWhen = iso => new Date(iso).toLocaleString(LOCALE(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
+const fmtDay = iso => new Date(iso).toLocaleDateString(LOCALE(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dubai' });
+const fmtDate = iso => new Date(iso).toLocaleDateString(LOCALE(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dubai' });
+const fmtTime = iso => new Date(iso).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
+const weekday = iso => new Date(iso).toLocaleDateString(LOCALE(), { weekday: 'long', timeZone: 'Asia/Dubai' });
 
 function remember() { try { sessionStorage.setItem('careloop', JSON.stringify({ mrn: state.mrn, dob: state.dob })); } catch (e) {} }
 function forget() { try { sessionStorage.removeItem('careloop'); } catch (e) {} }
@@ -183,53 +312,58 @@ async function call(action, payload = {}) {
       body: JSON.stringify({ mrn: state.mrn, dob: state.dob, action, payload }),
     });
     const data = await res.json();
-    if (!data.ok) { state.error = data.error || 'Something went wrong. Please try again.'; if (action === 'home' && !state.data) forget(); }
-    else { state.data = data; state.picked = null; remember(); }
+    if (!data.ok) { state.error = data.error_code || 'unknown'; if (action === 'home' && !state.data) forget(); }
+    else {
+      state.data = data; state.picked = null; remember();
+      if (data.patient && data.patient.language) setLang(data.patient.language);
+    }
   } catch (e) {
-    state.error = 'We could not reach CareLoop. Check your connection and try again.';
+    state.error = 'network';
   }
   state.busy = false; render();
 }
+const errorHtml = () => state.error ? `<div class="error" role="alert">${esc(T().errors[state.error] || T().errors.unknown)}</div>` : '';
 
 function headerHtml(withLogout) {
-  return `<header><div class="brand">${LOGO}CareLoop</div><div style="display:flex;align-items:center;gap:6px">${THEME.button()}${withLogout ? '<button class="link" data-act="logout">Sign out</button>' : ''}</div></header>`;
+  return `<header><div class="brand">${LOGO}CareLoop</div><div style="display:flex;align-items:center;gap:6px">
+    <button class="langbtn" type="button" data-act="lang" lang="${lang === 'ar' ? 'en' : 'ar'}" aria-label="${T().switchLabel}" ${state.busy ? 'disabled' : ''}>${T().switchTo}</button>
+    ${THEME.button()}${withLogout ? `<button class="link" data-act="logout">${T().signOut}</button>` : ''}</div></header>`;
 }
 
 function loginView() {
   return headerHtml(false) + `
-    <h1>Your screening follow-up</h1>
-    <p class="lede">See your results, book your appointment and get help, all in one place.</p>
+    <h1>${T().loginTitle}</h1>
+    <p class="lede">${T().loginLede}</p>
     <form class="card" id="login">
-      <label for="mrn">Record number</label>
-      <input id="mrn" name="mrn" autocomplete="off" autocapitalize="characters" placeholder="CL-0000" value="${esc(state.mrn)}" required>
-      <label for="dob">Date of birth</label>
-      <input id="dob" name="dob" type="date" value="${esc(state.dob)}" required>
-      <button class="btn" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Checking…' : 'Continue'}</button>
-      ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
-      <p class="hint">Demo only. In a real rollout you would sign in with UAE PASS through the Sahatna app. Try <code>CL-0032</code> with <code>29 Aug 1981</code>.</p>
+      <label for="mrn">${T().mrn}</label>
+      <input id="mrn" name="mrn" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="CL-0000" value="${esc(state.mrn)}" required>
+      <label for="dob">${T().dob}</label>
+      <input id="dob" name="dob" type="date" dir="ltr" value="${esc(state.dob)}" required>
+      <button class="btn" ${state.busy ? 'disabled' : ''}>${state.busy ? T().checking : T().continue}</button>
+      ${errorHtml()}
+      <p class="hint">${T().loginHint}</p>
     </form>
-    <p class="foot">Test data only. No real patients.</p>`;
+    <p class="foot">${T().testData}</p>`;
 }
 
 function consentView(d) {
   return headerHtml(true) + `
-    <h1>Hello${d.patient.first_name ? ', ' + esc(d.patient.first_name) : ''}</h1>
-    <p class="lede">Before we show you anything, we need your permission.</p>
+    <h1>${esc(T().hello(d.patient.first_name))}</h1>
+    <p class="lede">${T().consentLede}</p>
     <div class="card">
-      <div class="eyebrow">Your choice</div>
-      <h2>Can we contact you here about your screening results?</h2>
-      <p>If you say yes, your care team can send you your results, help you book a follow-up and remind you if it gets missed.</p>
-      <p>If you say no, nothing changes about your care. A member of the care team will contact you by phone or at your clinic instead.</p>
-      <p class="hint">Only your care team can see your results. You can change your mind at any time.</p>
-      <button class="btn" data-act="consent-yes" ${state.busy ? 'disabled' : ''}>Yes, contact me here</button>
-      <button class="btn ghost" data-act="consent-no" ${state.busy ? 'disabled' : ''}>No, contact me another way</button>
-      ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
+      <div class="eyebrow">${T().yourChoice}</div>
+      <h2>${T().consentQ}</h2>
+      <p>${T().consentYesText}</p>
+      <p>${T().consentNoText}</p>
+      <p class="hint">${T().consentPrivacy}</p>
+      <button class="btn" data-act="consent-yes" ${state.busy ? 'disabled' : ''}>${T().consentYes}</button>
+      <button class="btn ghost" data-act="consent-no" ${state.busy ? 'disabled' : ''}>${T().consentNo}</button>
+      ${errorHtml()}
     </div>`;
 }
 
 function stepsHtml(c) {
   const order = ['received', 'reviewed', 'booked', 'seen', 'done'];
-  const labels = { received: 'Results received', reviewed: 'Checked by your doctor', booked: 'Appointment booked', seen: 'Seen by your doctor', done: 'Follow-up complete' };
   const ref = c.referral || {};
   let reached = 'received';
   if (c.reviewed) reached = 'reviewed';
@@ -238,88 +372,119 @@ function stepsHtml(c) {
   if (c.status === 'closed') reached = 'done';
   const idx = order.indexOf(reached);
   return `<ol class="steps">${order.map((k, i) =>
-    `<li class="${i <= idx ? 'done' : i === idx + 1 ? 'now' : ''}">${labels[k]}</li>`).join('')}</ol>`;
+    `<li class="${i <= idx ? 'done' : i === idx + 1 ? 'now' : ''}">${T().steps[k]}</li>`).join('')}</ol>`;
 }
 
 function nextStepHtml(c) {
   const ref = c.referral;
   if (!ref) return '';
   const icon = ref.mode === 'teleconsult' ? ICONS.video : ref.mode === 'phone' ? ICONS.phone : ICONS.visit;
-  const how = ref.mode === 'teleconsult' ? 'Video consultation' : ref.mode === 'phone' ? 'Phone call from your care team' : 'In-person appointment';
-  const where = ref.place && ref.place !== ref.to ? `${esc(ref.to)}, ${esc(ref.place)}` : esc(ref.to);
+  const how = ref.mode === 'teleconsult' ? T().modeVideo : ref.mode === 'phone' ? T().modePhone : T().modeVisit;
+  const where = ref.place && ref.place !== ref.to ? `${esc(ref.to)}${lang === 'ar' ? '، ' : ', '}${esc(ref.place)}` : esc(ref.to);
   let body = `<div class="next"><div class="icon">${icon}</div><div><strong>${how}</strong><span>${where}</span>`;
-  if (ref.status === 'booked' && ref.appointment_text) body += `<div class="deadline" style="background:var(--teal-wash);color:var(--teal)">Booked: ${esc(ref.appointment_text)}</div>`;
-  else if (c.status !== 'closed') body += `<div class="deadline">Please book by ${esc(c.deadline)}</div>`;
+  if (ref.status === 'booked' && ref.appointment_at) {
+    body += `<div class="deadline" style="background:var(--teal-wash);color:var(--teal)">${esc(T().booked(fmtDate(ref.appointment_at) + ' · ' + fmtTime(ref.appointment_at)))}</div>`;
+    if (ref.video_url && /^https:\/\//.test(ref.video_url))
+      body += `<a class="btn" style="margin-top:10px;display:block;text-align:center;text-decoration:none" href="${esc(ref.video_url)}" target="_blank" rel="noopener">${T().joinVideo}</a><span style="margin-top:6px">${T().joinVideoHint}</span>`;
+  }
+  else if (c.status !== 'closed' && c.status !== 'attended' && ref.status !== 'attended') body += `<div class="deadline">${esc(T().bookBy(c.due_at ? fmtDate(c.due_at) : c.deadline))}</div>`;
   body += `</div></div>`;
-  return `<div class="card"><div class="eyebrow">Your next step</div>${body}</div>`;
+  return `<div class="card"><div class="eyebrow">${T().yourNextStep}</div>${body}</div>`;
 }
 
 function slotPickerHtml(slots) {
   const groups = {};
   const demo = state.data.slots.length % 3 === 1 ? state.data.slots[0] : null;
-  for (const s of slots) { const k = s === demo ? 'Demo slot (a couple of minutes from now)' : fmtDay(s); (groups[k] = groups[k] || []).push(s); }
-  return `<div class="card" id="booking"><div class="eyebrow">Book your appointment</div><h2>Pick a time that works for you</h2>
+  for (const s of slots) { const k = s === demo ? T().demoSlot : fmtDay(s); (groups[k] = groups[k] || []).push(s); }
+  return `<div class="card" id="booking"><div class="eyebrow">${T().bookTitle}</div><h2>${T().pickTime}</h2>
     ${Object.entries(groups).map(([day, list]) => `<div class="day">${esc(day)}</div><div class="slots">${list.map(s =>
       `<button class="slot ${s === demo ? 'demo' : ''}" data-slot="${esc(s)}" aria-pressed="${state.picked === s}">${fmtTime(s)}</button>`).join('')}</div>`).join('')}
-    <button class="btn" data-act="book" ${!state.picked || state.busy ? 'disabled' : ''}>${state.busy ? 'Booking…' : state.picked ? 'Book ' + fmtDay(state.picked).split(',')[0] + ' at ' + fmtTime(state.picked) : 'Choose a time'}</button></div>`;
+    <button class="btn" data-act="book" ${!state.picked || state.busy ? 'disabled' : ''}>${state.busy ? T().booking : state.picked ? esc(T().bookAt(weekday(state.picked), fmtTime(state.picked))) : T().chooseTime}</button></div>`;
+}
+
+// A message keeps the language it was written in. If the patient has since switched, say so.
+function msgText(m) {
+  const ml = m.language === 'ar' ? 'ar' : 'en';
+  const other = ml !== lang && ml === 'en' ? `<span class="otherlang">${T().otherLanguage}</span>` : '';
+  return `<span class="msgbody" lang="${ml}" dir="${ml === 'ar' ? 'rtl' : 'ltr'}">${esc(m.body)}</span>${other}`;
+}
+
+// Gap 11: after the visit, the patient says whether they know what to do next. "Not sure" goes to the care team.
+function nextStepsCard(c) {
+  if (!['attended', 'closed'].includes(c.status) && !c.next_steps_at) return '';
+  if (c.next_steps_at) return `<div class="card"><div class="eyebrow">${T().nextTitle}</div><p>${c.next_steps_clear ? T().nextThanks : T().nextHelp}</p></div>`;
+  return `<div class="card"><div class="eyebrow">${T().nextTitle}</div><div class="clear" style="border-top:0;margin-top:0;padding-top:0"><p>${T().nextQ}</p><div class="two">
+    <button class="btn" data-act="next-yes" ${state.busy ? 'disabled' : ''}>${T().nextYes}</button>
+    <button class="btn ghost" data-act="next-no" ${state.busy ? 'disabled' : ''}>${T().nextNo}</button></div></div></div>`;
 }
 
 function homeView(d) {
   const c = d.case;
-  let html = headerHtml(true) + `<h1>Hello${d.patient.first_name ? ', ' + esc(d.patient.first_name) : ''}</h1>`;
-  if (state.error) html += `<div class="error" role="alert">${esc(state.error)}</div>`;
+  let html = headerHtml(true) + `<h1>${esc(T().hello(d.patient.first_name))}</h1>`;
+  html += errorHtml();
 
-  if (!c) return html + `<p class="lede">You have no follow-up to do right now. We will let you know here if anything from your screening needs attention.</p>`;
+  if (!c) return html + `<p class="lede">${T().noFollowUp}</p>`;
 
   if (d.patient.consent === 'rejected') {
-    html += `<div class="banner info">You chose not to get messages here. Your care team will contact you by phone or at your clinic.</div>
-      <button class="btn quiet" data-act="consent-yes">Contact me here instead</button>`;
+    html += `<div class="banner info">${T().declinedBanner}</div>
+      <button class="btn quiet" data-act="consent-yes">${T().contactHereInstead}</button>`;
     return html;
   }
 
   if (c.status === 'closed') {
-    html += `<div class="banner done">Your follow-up is complete.</div>`;
-    if (c.outcome) html += `<div class="card"><div class="eyebrow">What your doctor recorded</div><p class="message">${esc(c.outcome)}</p></div>`;
-    return html + `<div class="card"><div class="eyebrow">Progress</div>${stepsHtml(c)}</div>`;
+    html += `<div class="banner done">${T().completeBanner}</div>`;
+    if (c.outcome) html += `<div class="card"><div class="eyebrow">${T().whatRecorded}</div><p class="message" dir="auto">${esc(c.outcome)}</p></div>`;
+    html += nextStepsCard(c);
+    return html + `<div class="card"><div class="eyebrow">${T().progress}</div>${stepsHtml(c)}</div>`;
   }
 
-  if (c.priority === 'P1' && c.reviewed) html += `<div class="banner urgent">This result needs attention today. If you have chest pain, a severe headache, trouble breathing or feel very unwell, call 998 now.</div>`;
-  if (c.status === 'escalated') html += `<div class="banner info">A member of your care team will contact you soon to help with this.</div>`;
+  if (c.priority === 'P1' && c.reviewed) html += `<div class="banner urgent">${T().urgentBanner}</div>`;
+  if (c.status === 'escalated') html += `<div class="banner info">${T().escalatedBanner}</div>`;
 
   if (!c.reviewed) {
-    html += `<p class="lede">Your screening results have arrived.</p>
-      <div class="card"><div class="eyebrow">In review</div><h2>Your doctor is checking your results</h2>
-      <p>We will show you what they mean and what to do next as soon as your doctor has looked at them. You do not need to do anything yet.</p></div>
-      <div class="card"><div class="eyebrow">Progress</div>${stepsHtml(c)}</div>`;
+    html += `<p class="lede">${T().arrived}</p>
+      <div class="card"><div class="eyebrow">${T().inReview}</div><h2>${T().doctorChecking}</h2>
+      <p>${T().doctorCheckingText}</p></div>
+      <div class="card"><div class="eyebrow">${T().progress}</div>${stepsHtml(c)}</div>`;
     return html;
   }
 
   const result = [...c.messages].reverse().find(m => m.kind === 'result');
   const updates = c.messages.filter(m => m.kind !== 'result');
-  if (result) html += `<div class="card"><div class="eyebrow">Your results</div><p class="message">${esc(result.body)}</p>
-      <div class="checked">${ICONS.check} Checked by your doctor · ${fmtWhen(result.sent_at)}</div></div>`;
+  if (result) html += `<div class="card"><div class="eyebrow">${T().yourResults}</div><p class="message">${msgText(result)}</p>
+      <div class="checked">${ICONS.check} ${esc(T().checkedBy(fmtWhen(result.sent_at)))}</div>
+      ${c.understood_at ? `<div class="checked" style="border-top:0;padding-top:4px">${ICONS.check} ${esc(T().understoodNote(fmtWhen(c.understood_at)))}</div>`
+        : `<div class="clear"><p>${T().clearQ}</p><div class="two">
+            <button class="btn" data-act="understood" ${state.busy ? 'disabled' : ''}>${T().understoodBtn}</button>
+            <button class="btn ghost" data-act="help-open">${T().haveQuestion}</button></div></div>`}</div>`;
+  html += nextStepsCard(c);
   html += nextStepHtml(c);
   if (c.can_book && d.slots.length) html += slotPickerHtml(d.slots);
 
   const ref = c.referral || {};
   if (ref.status === 'booked' && ref.appointment_at && new Date(ref.appointment_at) < new Date())
-    html += `<div class="card"><div class="eyebrow">After your appointment</div><p>Did you go to your appointment?</p>
-      <button class="btn quiet" data-act="attended" ${state.busy ? 'disabled' : ''}>Yes, I went</button></div>`;
+    html += `<div class="card"><div class="eyebrow">${T().afterAppt}</div><p>${T().didYouGo}</p>
+      <button class="btn quiet" data-act="attended" ${state.busy ? 'disabled' : ''}>${T().yesWent}</button></div>`;
 
-  html += `<div class="card"><div class="eyebrow">Progress</div>${stepsHtml(c)}</div>`;
-  if (updates.length) html += `<div class="card"><div class="eyebrow">Updates</div><ul class="updates">${updates.map(m =>
-      `<li><time>${fmtWhen(m.sent_at)}</time>${esc(m.body)}</li>`).join('')}</ul></div>`;
-  html += `<div class="dock"><button class="btn ghost" data-act="help-open" style="background:var(--card)">I need help</button></div>`;
+  html += `<div class="card"><div class="eyebrow">${T().progress}</div>${stepsHtml(c)}</div>`;
+  if (updates.length) html += `<div class="card"><div class="eyebrow">${T().updates}</div><ul class="updates">${updates.map(m =>
+      `<li><time>${fmtWhen(m.sent_at)}</time>${msgText(m)}</li>`).join('')}</ul></div>`;
+  if (d.patient.has_phone) {
+    const ch = d.patient.text_channel || 'sms', b = (v, l) => `<button class="btn ghost" data-act="texts" data-ch="${v}" aria-pressed="${ch === v}" ${state.busy ? 'disabled' : ''}>${l}</button>`;
+    html += `<div class="card"><div class="eyebrow">${T().textsTitle}</div><p>${T().textsText}</p>
+      <div class="seg" role="group" aria-label="${T().textsTitle}">${b('sms', T().textsSms)}${b('whatsapp', T().textsWa)}${b('none', T().textsOff)}</div></div>`;
+  }
+  html += `<div class="dock"><button class="btn ghost" data-act="help-open" style="background:var(--card)">${T().needHelp}</button></div>`;
   return html;
 }
 
 function helpSheet() {
-  return `<div class="sheet-back" id="sheet-back"><div class="sheet" role="dialog" aria-modal="true" aria-label="Ask for help">
-    <h2>How can we help?</h2>
-    <p class="hint" style="margin-top:0">Tell us what is getting in the way, for example time off work, transport or cost. Someone from your care team will call you.</p>
-    <textarea id="help-note" rows="4" maxlength="300" placeholder="Optional"></textarea>
-    <button class="btn" data-act="help-send">Ask someone to call me</button>
-    <button class="btn ghost" data-act="help-close">Cancel</button></div></div>`;
+  return `<div class="sheet-back" id="sheet-back"><div class="sheet" role="dialog" aria-modal="true" aria-label="${T().helpTitle}">
+    <h2>${T().helpTitle}</h2>
+    <p class="hint" style="margin-top:0">${T().helpText}</p>
+    <textarea id="help-note" rows="4" maxlength="300" dir="auto" placeholder="${T().optional}"></textarea>
+    <button class="btn" data-act="help-send">${T().callMe}</button>
+    <button class="btn ghost" data-act="help-close">${T().cancel}</button></div></div>`;
 }
 
 let sheetOpen = false;
@@ -330,6 +495,7 @@ function render() {
   if (!d) { html = loginView(); view = 'login'; }
   else if (d.patient.consent === 'needed') { html = consentView(d); view = 'consent'; }
   else { html = homeView(d); view = 'home:' + (d.case ? d.case.status : 'none'); }
+  view += ':' + lang;
   $app.dataset.anim = view === lastView ? '0' : '1';   // only animate when the screen actually changes
   lastView = view;
   $app.innerHTML = html + (sheetOpen ? helpSheet() : '');
@@ -351,11 +517,20 @@ $app.addEventListener('click', e => {
   if (!btn || state.busy) return;
   const act = btn.dataset.act;
   const caseId = state.data?.case?.case_id;
+  if (act === 'lang') {
+    const next = lang === 'ar' ? 'en' : 'ar';
+    if (state.data) call('language', { language: next });   // signed in: save it on the record, so messages follow
+    else { setLang(next); render(); }
+  }
   if (act === 'logout') { Object.assign(state, { mrn: '', dob: '', data: null, error: '' }); forget(); render(); }
   if (act === 'consent-yes') call('consent', { accept: true });
   if (act === 'consent-no') call('consent', { accept: false });
   if (act === 'book') call('book', { case_id: caseId, slot: state.picked });
   if (act === 'attended') call('attended', { case_id: caseId });
+  if (act === 'understood') call('understood', { case_id: caseId });
+  if (act === 'next-yes') call('next_steps', { case_id: caseId, clear: true });
+  if (act === 'next-no') call('next_steps', { case_id: caseId, clear: false });
+  if (act === 'texts') call('texts', { channel: btn.dataset.ch });
   if (act === 'help-open') { sheetOpen = true; render(); }
   if (act === 'help-close') { sheetOpen = false; render(); }
   if (act === 'help-send') { const note = document.getElementById('help-note')?.value || ''; sheetOpen = false; call('help', { case_id: caseId, note }); }

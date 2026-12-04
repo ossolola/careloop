@@ -10,7 +10,9 @@ our_functions as (
     and p.proname in ('receive_result', 'record_decision', 'prepare_referrals', 'save_message_draft', 'run_followups',
                       'record_alert', 'approve_message', 'book_appointment', 'record_attendance', 'record_outcome',
                       'escalate_case', 'patient_app', 'app_slots', 'care_team', 'team_case_row', 'team_case_detail',
-                      'team_can_see', 'demo_reset', 'setting', 'followup_day', 'fmt_date')
+                      'team_can_see', 'demo_reset', 'setting', 'followup_day', 'fmt_date', 'fmt_date_ar',
+                      'respond_referral', 'refer_again', 'confirm_test_for', 'record_confirmatory',
+                      'queue_text_nudge', 'record_text', 'team_reports')
 ),
 checks(n, area, check_name, ok, detail) as (
 
@@ -126,6 +128,20 @@ checks(n, area, check_name, ok, detail) as (
   select 25, 'Data', 'Every referral points at a real doctor or service',
          not exists (select 1 from referrals where practitioner_id is null and service_id is null),
          coalesce((select string_agg('referral ' || id, ', ') from referrals where practitioner_id is null and service_id is null), 'all valid')
+  union all
+  select 27, 'Patient safety', 'Every declined referral went to the coordinator',
+         not exists (select 1 from referrals r where r.acceptance = 'declined'
+                       and not exists (select 1 from audit_log a where a.case_id = r.case_id and a.action = 'case.escalated' and a.at >= r.responded_at)),
+         coalesce((select string_agg('referral ' || r.id, ', ') from referrals r where r.acceptance = 'declined'
+                     and not exists (select 1 from audit_log a where a.case_id = r.case_id and a.action = 'case.escalated' and a.at >= r.responded_at)), 'none missed')
+  union all
+  select 28, 'Patient safety', 'No referral is left unanswered past the acceptance window without the coordinator knowing',
+         not exists (select 1 from referrals r join cases c on c.id = r.case_id
+                      where r.acceptance = 'waiting' and r.status = 'pending' and c.status not in ('escalated', 'closed', 'lost', 'attended')
+                        and r.created_at + setting('accept_within_days')::int * followup_day() + interval '10 minutes' < now()),
+         coalesce((select string_agg('referral ' || r.id, ', ') from referrals r join cases c on c.id = r.case_id
+                    where r.acceptance = 'waiting' and r.status = 'pending' and c.status not in ('escalated', 'closed', 'lost', 'attended')
+                      and r.created_at + setting('accept_within_days')::int * followup_day() + interval '10 minutes' < now()), 'none')
   union all
   select 26, 'Data', 'Demo clock setting',
          true,

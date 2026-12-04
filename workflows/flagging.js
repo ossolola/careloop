@@ -1,14 +1,14 @@
-// CareLoop flagging rules, v0.2
+// CareLoop flagging rules, v0.3
 // Source of truth for the rules: rules/flagging-rules.md
 // This exact function runs inside the "Apply flagging rules" Code node in n8n.
 // It is deterministic: no AI, no randomness. Same input, same decision.
 
-const RULES_VERSION = 'v0.2';
+const RULES_VERSION = 'v0.3';
 
 function evaluate(bundle, patient) {
   const RANK = { P1: 1, P2: 2, P3: 3, P4: 4 };
   const TARGET_DAYS = {
-    BP_SEVERE: 0, BP_STAGE2: 28, BP_STAGE1: 90, BP_ELEVATED: 1095,
+    BP_SEVERE: 0, BP_STAGE2: 28, BP_STAGE1: 90, BP_ELEVATED: 1095, BP_LOW: 28,
     GLU_SEVERE: 0, A1C_DIABETES: 28, GLU_FASTING_DIABETES: 28, GLU_RANDOM_HIGH: 28,
     A1C_PREDIABETES: 90, GLU_FASTING_PREDIABETES: 90,
     BMI_OBESE: 90, BMI_OVERWEIGHT: 1095,
@@ -64,6 +64,7 @@ function evaluate(bundle, patient) {
       else if (sbp >= 140 || dbp >= 90) add('BP_STAGE2', 'P2', t);
       else if (sbp >= 130 || dbp >= 80) add('BP_STAGE1', 'P3', t);
       else if (sbp >= 120) add('BP_ELEVATED', 'P4', t);
+      else if (sbp < 90) add('BP_LOW', 'P3', t);         // PROPOSED rule (v0.3), awaiting clinician review
     }
 
     else if (code === '4548-4') {

@@ -87,6 +87,13 @@ def trim(person, n, rng, providers, case):
         patient["name"] = [{"family": "Khaleef", "given": ["Rashid"]}]
         patient["meta"] = {"tag": [{"system": LOCAL, "code": "name-overridden",
                                     "display": "Name changed for the demo video (TC16)"}]}
+    if case and case["case_id"] == "TC24":
+        # The Arabic-speaking demo patient (CL-0025): her messages and app are in Arabic.
+        patient["name"] = [{"family": "Saeed", "given": ["Mariam"]}]
+        patient["communication"] = [{"language": {"coding": [{"system": "urn:ietf:bcp:47", "code": "ar"}],
+                                                  "text": "Arabic"}, "preferred": True}]
+        patient["meta"] = {"tag": [{"system": LOCAL, "code": "name-overridden",
+                                    "display": "Name and language set for the Arabic demo (TC24)"}]}
     if case and case["case_id"] == "TC41":
         # 15 January, so the patient is 76 for the whole of the demo and judging period
         patient["birthDate"] = f"{TODAY.year - 76}-01-15"

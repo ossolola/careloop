@@ -48,7 +48,7 @@ declare
 begin
   select * into v_p from patients where upper(mrn) = upper(trim(p_mrn)) and birth_date = p_dob;
   if not found then
-    return jsonb_build_object('ok', false, 'error', 'We could not find you with those details. Check your record number and date of birth.');
+    return jsonb_build_object('ok', false, 'error', 'We could not find you with those details. Check your record number and date of birth.', 'error_code', 'not_found');
   end if;
 
   -- Most recent case that is still open, or the latest closed one
@@ -56,8 +56,8 @@ begin
    order by (status in ('closed', 'lost')), opened_at desc limit 1;
 
   v_case_id := nullif(p_payload->>'case_id', '')::bigint;
-  if p_action in ('book', 'help', 'attended') and (v_case.id is null or v_case_id is distinct from v_case.id) then
-    return jsonb_build_object('ok', false, 'error', 'That follow-up does not belong to this record.');
+  if p_action in ('book', 'help', 'attended', 'understood') and (v_case.id is null or v_case_id is distinct from v_case.id) then
+    return jsonb_build_object('ok', false, 'error', 'That follow-up does not belong to this record.', 'error_code', 'wrong_case');
   end if;
 
   if p_action = 'consent' then
@@ -75,10 +75,10 @@ begin
   elsif p_action = 'book' then
     v_slot := (p_payload->>'slot')::timestamptz;
     if v_case.status not in ('notified', 'escalated') then
-      return jsonb_build_object('ok', false, 'error', 'This follow-up cannot be booked right now.');
+      return jsonb_build_object('ok', false, 'error', 'This follow-up cannot be booked right now.', 'error_code', 'cannot_book');
     end if;
     if not exists (select 1 from jsonb_array_elements_text(app_slots()) s where s::timestamptz = v_slot) then
-      return jsonb_build_object('ok', false, 'error', 'That time is no longer available. Please pick another.');
+      return jsonb_build_object('ok', false, 'error', 'That time is no longer available. Please pick another.', 'error_code', 'slot_gone');
     end if;
     perform book_appointment(v_case.id, v_slot, 'patient:' || v_p.mrn);
 
@@ -92,8 +92,58 @@ begin
     insert into audit_log (actor, action, case_id, detail)
     values ('patient:' || v_p.mrn, 'patient.reported_attended', v_case.id, '{}');
 
+  elsif p_action = 'understood' then
+    -- The patient confirms they understood their result and what to do next. Only once there is a result to read.
+    if not exists (select 1 from messages m where m.case_id = v_case.id and m.kind = 'result' and m.status = 'sent') then
+      return jsonb_build_object('ok', false, 'error', 'There is nothing to confirm yet.', 'error_code', 'unknown');
+    end if;
+    if v_case.understood_at is null then
+      update cases set understood_at = now() where id = v_case.id;
+      insert into audit_log (actor, action, case_id, detail)
+      values ('patient:' || v_p.mrn, 'patient.understood', v_case.id, '{}');
+    end if;
+
+  elsif p_action = 'next_steps' then
+    -- After the visit the patient says whether they know what to do next (gap 11). "Not sure" goes to the care team.
+    if v_case.status not in ('attended', 'closed') then
+      return jsonb_build_object('ok', false, 'error', 'This is asked after your visit.', 'error_code', 'unknown');
+    end if;
+    if v_case.next_steps_at is null then
+      update cases set next_steps_clear = coalesce((p_payload->>'clear')::boolean, false), next_steps_at = now() where id = v_case.id;
+      insert into audit_log (actor, action, case_id, detail)
+      values ('patient:' || v_p.mrn, 'patient.next_steps', v_case.id,
+              jsonb_build_object('clear', coalesce((p_payload->>'clear')::boolean, false), 'note', left(p_payload->>'note', 300)));
+      if not coalesce((p_payload->>'clear')::boolean, false) then
+        perform escalate_case(v_case.id, 'Patient not sure what to do after the visit');   -- no effect once closed; the report lists those
+      end if;
+    end if;
+
+  elsif p_action = 'language' then
+    -- The patient's own choice of language. Messages from now on are written in it.
+    if p_payload->>'language' not in ('en', 'ar') then
+      return jsonb_build_object('ok', false, 'error', 'Unknown language', 'error_code', 'unknown');
+    end if;
+    if v_p.language is distinct from p_payload->>'language' then
+      update patients set language = p_payload->>'language' where id = v_p.id;
+      insert into audit_log (actor, action, case_id, detail)
+      values ('patient:' || v_p.mrn, 'patient.language_changed', v_case.id,
+              jsonb_build_object('from', v_p.language, 'to', p_payload->>'language'));
+    end if;
+
+  elsif p_action = 'texts' then
+    -- Whether the patient also gets a short text (no results in it) when a new message arrives (gap 7)
+    if p_payload->>'channel' not in ('none', 'sms', 'whatsapp') then
+      return jsonb_build_object('ok', false, 'error', 'Unknown choice', 'error_code', 'unknown');
+    end if;
+    if v_p.text_channel is distinct from p_payload->>'channel' then
+      update patients set text_channel = p_payload->>'channel' where id = v_p.id;
+      insert into audit_log (actor, action, case_id, detail)
+      values ('patient:' || v_p.mrn, 'patient.texts_changed', v_case.id,
+              jsonb_build_object('from', v_p.text_channel, 'to', p_payload->>'channel'));
+    end if;
+
   elsif p_action <> 'home' then
-    return jsonb_build_object('ok', false, 'error', 'Unknown action');
+    return jsonb_build_object('ok', false, 'error', 'Unknown action', 'error_code', 'unknown');
   end if;
 
   -- Everything below builds the home screen, returned after every action
@@ -102,35 +152,40 @@ begin
 
   v_consent := case when v_p.app_consent_at is null then 'needed' else v_p.consent_status end;
 
-  select jsonb_agg(jsonb_build_object('kind', m.kind, 'body', m.body, 'sent_at', m.sent_at) order by m.sent_at desc)
+  select jsonb_agg(jsonb_build_object('kind', m.kind, 'body', m.body, 'sent_at', m.sent_at, 'language', m.language) order by m.sent_at desc)
     into v_msgs
     from messages m
    where m.case_id = v_case.id and m.status = 'sent' and m.channel = 'app';
 
-  select r.status, r.mode, r.appointment_at, r.in_network,
+  select r.status, r.mode, r.appointment_at, r.in_network, r.video_url,
          coalesce(pr.name, s.name) as to_name, coalesce(cl.name, s.name) as place
     into v_ref
     from referrals r
     left join practitioners pr on pr.id = r.practitioner_id
     left join clinics cl on cl.id = pr.clinic_id
     left join services s on s.id = r.service_id
-   where r.case_id = v_case.id
-   order by (r.status = 'booked') desc, r.id
+   where r.case_id = v_case.id and r.status <> 'cancelled'
+   order by (r.status = 'booked') desc, r.id desc
    limit 1;
 
   return jsonb_build_object(
     'ok', true,
-    'patient', jsonb_build_object('first_name', v_p.given_name, 'mrn', v_p.mrn, 'consent', v_consent),
+    'patient', jsonb_build_object('first_name', v_p.given_name, 'mrn', v_p.mrn, 'consent', v_consent, 'language', v_p.language,
+                               'text_channel', (select text_channel from patients where id = v_p.id), 'has_phone', v_p.phone is not null),
     'case', case when v_case.id is null then null else jsonb_build_object(
       'case_id', v_case.id,
       'priority', v_case.priority,
       'status', v_case.status,
       'deadline', fmt_date(v_case.due_at),
+      'due_at', v_case.due_at,
       'reviewed', v_msgs is not null,
+      'understood_at', v_case.understood_at,
+      'next_steps_at', v_case.next_steps_at, 'next_steps_clear', v_case.next_steps_clear,
       'messages', coalesce(v_msgs, '[]'::jsonb),
       'referral', case when v_ref is null then null else jsonb_build_object(
           'to', v_ref.to_name, 'place', v_ref.place, 'mode', v_ref.mode, 'status', v_ref.status,
           'appointment_at', v_ref.appointment_at,
+          'video_url', case when v_ref.status = 'booked' then v_ref.video_url end,
           'appointment_text', case when v_ref.appointment_at is null then null
              else fmt_date(v_ref.appointment_at) || ' at ' || to_char(v_ref.appointment_at at time zone 'Asia/Dubai', 'HH24:MI') end) end,
       'can_book', v_case.status in ('notified', 'escalated') and v_msgs is not null and v_consent = 'active'

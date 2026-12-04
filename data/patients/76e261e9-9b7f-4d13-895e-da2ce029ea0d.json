@@ -15,9 +15,9 @@
     ],
     "name": [
      {
-      "family": "Kuvalis",
+      "family": "Saeed",
       "given": [
-       "Geneva"
+       "Mariam"
       ]
      }
     ],
@@ -49,7 +49,30 @@
       "system": "email",
       "value": "patient0025@example.com"
      }
-    ]
+    ],
+    "communication": [
+     {
+      "language": {
+       "coding": [
+        {
+         "system": "urn:ietf:bcp:47",
+         "code": "ar"
+        }
+       ],
+       "text": "Arabic"
+      },
+      "preferred": true
+     }
+    ],
+    "meta": {
+     "tag": [
+      {
+       "system": "http://careloop.example/codes",
+       "code": "name-overridden",
+       "display": "Name and language set for the Arabic demo (TC24)"
+      }
+     ]
+    }
    }
   },
   {

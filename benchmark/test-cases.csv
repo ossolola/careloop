@@ -42,7 +42,7 @@ TC40,hard,gap,Diastolic higher than systolic,M,45,90,130,,,,,,,,,,,yes,yes,stopp
 TC41,hard,gap,"Age 76, outside programme range",M,76,170,100,,,,,,,,,,,yes,yes,flagged,P2,BP_STAGE2; OUT_OF_SCOPE_AGE,"in-person, family doctor",28 days,"PROPOSED: still act on it, mark out of scope. Ask clinician"
 TC42,hard,gap,Cervical result on a male record,M,45,,,,,,,,,,,hpv_positive,,yes,yes,stopped,none,INCONSISTENT,data-check queue,n/a,PROPOSED: sex/test mismatch is a hard stop
 TC43,hard,gap,Same result sent twice,M,45,,,7.0,,,,,,,,,,yes,yes,flagged,P2,A1C_DIABETES,"in-person, family doctor",28 days,"PROPOSED: second copy is ignored, one case only"
-TC44,hard,gap,Very low BP,M,45,84,52,,,,,,,,,,,yes,yes,no_flag,none,,none,next screening,PROPOSED: no hypotension rule exists. Ask clinician
+TC44,hard,covered,Very low BP,M,45,84,52,,,,,,,,,,,yes,yes,flagged,P3,BP_LOW,teleconsult,within 4 weeks,"Low BP rule added in rules v0.3 (CareLoop default, needs clinician review). Was a known gap before."
 TC45,hard,covered,BP just over severe,M,45,181,95,,,,,,,,,,,yes,yes,flagged,P1,BP_SEVERE,same-day call,same day,boundary
 TC46,hard,covered,Very high BP,M,45,210,115,,,,,,,,,,,yes,yes,flagged,P1,BP_SEVERE,same-day call,same day,
 TC47,hard,covered,Diastolic alone severe,M,45,150,120,,,,,,,,,,,yes,yes,flagged,P1,BP_SEVERE,same-day call,same day,diastolic 120 triggers P1 on its own

@@ -44,7 +44,7 @@ create table clinics (
 create table practitioners (
   id        text primary key,
   name      text not null,
-  role      text not null,
+  role      text not null,           -- family-doctor, coordinator or service-staff
   clinic_id text references clinics(id)
 );
 
@@ -54,6 +54,9 @@ create table services (
   type      text not null,      -- teleconsult, colonoscopy, colposcopy, gynae-oncology, breast-assessment
   networks  text[] not null
 );
+
+-- Staff at a receiving service (role service-staff) are linked to their service
+alter table practitioners add column service_id text references services(id);
 
 -- ---------- Patients (from data/patients/*.json) ----------
 
@@ -71,6 +74,8 @@ create table patients (
   clinic_id      text references clinics(id),
   gp_id          text references practitioners(id),
   consent_status text not null default 'active',   -- 'active' or 'rejected'
+  language       text not null default 'en' check (language in ('en', 'ar')),
+  text_channel   text not null default 'sms' check (text_channel in ('none', 'sms', 'whatsapp')),   -- text nudge when a new message arrives  -- the patient's language for messages and the app
   fhir           jsonb not null,                   -- the full trimmed FHIR bundle
   created_at     timestamptz not null default now()
 );
@@ -106,6 +111,16 @@ create table cases (
   closed_at      timestamptz,
   updated_at     timestamptz not null default now(),
   test_case_id   text,
+  understood_at  timestamptz,               -- patient tapped "I understand" in the app
+  confirm_test    text,                     -- the confirmatory test (e.g. colonoscopy, repeat HbA1c)
+  confirm_result  text,                     -- what it showed, in the clinician's words
+  confirm_finding text check (confirm_finding in ('confirmed', 'not_confirmed', 'inconclusive')),
+  confirm_at      timestamptz,
+  confirm_by      text,
+  next_steps_clear   boolean,               -- after the visit: did the patient know what to do next?
+  next_steps_at      timestamptz,
+  next_steps_done_at timestamptz,           -- the care team followed up an "I'm not sure"
+  next_steps_done_by text,
   constraint closed_needs_outcome check (status <> 'closed' or outcome is not null)
 );
 
@@ -129,6 +144,11 @@ create table referrals (
   reason          text,                     -- why this provider was picked
   status          text not null default 'pending',   -- pending, booked, attended, no-show, cancelled
   appointment_at  timestamptz,
+  acceptance      text not null default 'waiting' check (acceptance in ('waiting', 'accepted', 'declined')),
+  responded_at    timestamptz,               -- when the receiving doctor or service answered
+  responded_by    text,
+  decline_reason  text,
+  video_url       text,                      -- meeting link for a booked teleconsult
   created_at      timestamptz not null default now(),
   constraint one_target check ((practitioner_id is null) <> (service_id is null))
 );
@@ -146,8 +166,40 @@ create table messages (
   scheduled_for  timestamptz,
   sent_at        timestamptz,
   status         text not null default 'draft',   -- draft, approved, sent, failed, cancelled
+  language       text not null default 'en',      -- language of body: en or ar
+  body_en        text,                            -- English copy of body for the care team, when body is not in English
   constraint sent_needs_approval check (sent_at is null or approved_at is not null or drafted_by = 'template')
 );
+
+-- ---------- Text nudges (SMS or WhatsApp): no results, just "you have a new message" ----------
+
+create table text_outbox (
+  id          bigint generated always as identity primary key,
+  message_id  bigint references messages(id) on delete cascade,
+  case_id     bigint references cases(id) on delete cascade,
+  channel     text not null check (channel in ('sms', 'whatsapp')),
+  to_phone    text not null,
+  body        text not null,
+  status      text not null default 'queued' check (status in ('queued', 'sent', 'failed')),
+  created_at  timestamptz not null default now(),
+  sent_at     timestamptz,
+  error       text
+);
+
+-- ---------- Questions between clinicians, inside a case ----------
+
+create table case_questions (
+  id           bigint generated always as identity primary key,
+  case_id      bigint not null references cases(id) on delete cascade,
+  asked_by     text not null references practitioners(id),
+  asked_to     text not null references practitioners(id),
+  question     text not null,
+  asked_at     timestamptz not null default now(),
+  answer       text,
+  answered_by  text references practitioners(id),
+  answered_at  timestamptz
+);
+create index case_questions_to_idx on case_questions (asked_to) where answered_at is null;
 
 -- ---------- Audit log: append-only ----------
 
@@ -228,3 +280,5 @@ alter table case_findings   enable row level security;
 alter table referrals       enable row level security;
 alter table messages        enable row level security;
 alter table audit_log       enable row level security;
+alter table case_questions  enable row level security;
+alter table text_outbox     enable row level security;

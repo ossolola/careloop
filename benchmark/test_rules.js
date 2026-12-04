@@ -2,7 +2,10 @@
 // Usage from the repo root:  node benchmark/test_rules.js
 const path = require('path');
 const { evaluate, RULES_VERSION } = require(path.join(__dirname, '..', 'workflows', 'flagging.js'));
-const fixtures = require(path.join(__dirname, 'rules-fixtures.json'));
+const fs = require('fs');
+// rules-fixtures.json matches the 56 benchmark cases sent to the live system. Cases for rules added later live in the extra file.
+const extraFile = path.join(__dirname, 'rules-fixtures-extra.json');
+const fixtures = require(path.join(__dirname, 'rules-fixtures.json')).concat(fs.existsSync(extraFile) ? require(extraFile) : []);
 
 let pass = 0;
 const failures = [];
